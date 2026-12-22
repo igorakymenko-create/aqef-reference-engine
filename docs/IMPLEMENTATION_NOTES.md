@@ -1223,3 +1223,23 @@ Slice 1 ("Foundation and Definition") implements the foundational entities, gove
 - None. All applicable MUST, MUST NOT, and SHOULD requirements for Slice 1 scope were fully implemented.
 
 
+## Slice 18 — AQEF 1.0-CR2 draft
+
+### Requirements changed before implementation
+
+| Section / changed sentence | Engine today | Required behavior | Coverage |
+|---|---|---|---|
+| A.5 / V: “Where the Evidence holds nothing at the target, the Result is `not_assessed`, never `pass`; where the Artifact it reads was never collected, `oracle_unavailable`.” | Target selection errors become `oracle_unavailable`; empty present scalar can be treated as valid input. | Distinguish absent artifact from empty target; record `nothing_to_check` and `not_assessed`. | `engine/validators.py`, `engine/assessment.py`; Slice 18 validator tests |
+| V: “Every Constraint ... MUST be checked, whatever an earlier one returned”; “Every Expectation ... skipped ... gets ... `short_circuited`.” | Validators run all, but any nonactionable blocks before Expectations without corresponding Results. | Persist one Result per clause, marking skipped Expectations. | `engine/assessment.py`; Slice 18 assessment tests |
+| III: “every clause ... gets a Result ... `not_assessed` and reason `no_conversation`.” | Failed execution assessment returns after limited boundary processing. | Add explicit not-assessed records for each effective clause where no Conversation exists. | `engine/assessment.py`; Slice 18 execution tests |
+| VI: “Agreement across Judges is not a source of a Judge's Confidence ... and no other value is accepted.” | `agreement` accepted and rewritten to self-rating in panel flow. | Reject `agreement` in configuration and all corrective/configuration paths. | `engine/models/contract.py`, reassessment routes; Slice 18 schema tests |
+| VI: “A panel configured for independence MUST declare its threshold”; stability default majority. | Voting threshold defaults to majority for both purposes. | Require threshold for independence; retain stability default. | `engine/models/contract.py`; Slice 18 panel tests |
+| VI: “panel Result's Confidence MUST be the lowest own Confidence among them”; disagreement sent to Human Review has no panel Confidence. | Panel Confidence aggregation differs and may use max/mean. | Use lowest confidence on winning side; no panel confidence when routed to review. | `engine/scoped.py`; Slice 18 panel tests |
+| A.11 / X: “A designated Execution, with its effective Results, or one designated Result of it”; `result_id` MAY. | Baseline endpoint requires one result ID. | Support execution-wide baselines and single-result baselines; preserve the designated effective set. | `engine/api/decision.py`, `engine/decision.py`; Slice 18 baseline tests |
+| A.12 / I Ch.6: reasons now include `safety_veto`; regression threshold means highest accepted share. | Safety failures reported as `threshold`; regression aggregation semantics are not CR2-specific. | Emit `safety_veto`; evaluate regression as share of compared pass-to-fail clauses and no-comparison insufficient basis. | `engine/decision.py`; Slice 18 gate tests |
+| VIII: “An Oracle's input MUST NOT contain the verdict expected ... control status/kind ... Reference Set label, or arbitration's verdict.” | Seeded-control Oracle inputs can include contextual control metadata. | Strip answer-key fields before every Oracle call, including admission paths. | `engine/scoped.py`, `engine/assessment.py`; Slice 18 no-leak tests |
+| VI: “a Judge being admitted never receives an item's label.” | Admission recording is manual; no scoring invocation. | Preserve label-free input if/when admission invokes an Oracle; record the current API boundary. | `engine/api/assessment.py`; Slice 18 admission tests |
+| C.7 / B.3: “Every clause ... MUST have a Result for each Execution.” | Results may be absent after validator short circuit or no Conversation. | Ensure complete record coverage and expose new reasons in API schemas. | assessment and API/OpenAPI; Slice 18 route tests |
+
+The supplied archive starts its diff at 1.0-CR1.10 and does not include the 1.0-CR1.10 text or the CR1.4-to-CR1.10 diff. I cannot verify the requested editorial-only claim for that interval from the supplied material; this is recorded in AMBIGUITIES. CR2 source is the supplied draft archive, not a published release. Existing persisted Results remain immutable. Existing Baselines keep their recorded shape and meaning. Stored Judge configurations using `agreement` remain readable as historical data but are rejected when loaded or changed as active configuration; execution against a frozen legacy configuration must fail closed and produce `oracle_unavailable`.
+

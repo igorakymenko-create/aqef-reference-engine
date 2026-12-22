@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "AQEF Reference Engine",
-    "description": "Reference Implementation for the AI Quality Engineering Framework (AQEF) specification WD 0.41.5. OpenAPI is API documentation, not an AQEF JSON Schema artifact.",
-    "version": "0.41.5"
+    "description": "Reference Implementation for AQEF Candidate Recommendation 1.0-CR2 draft. OpenAPI is API documentation, not an AQEF JSON Schema artifact.",
+    "version": "1.0-CR2-draft"
   },
   "paths": {
     "/teams": {
@@ -6317,7 +6317,14 @@
             "title": "Execution Id"
           },
           "result_id": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Result Id"
           },
           "name": {
@@ -6335,8 +6342,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "execution_id",
-          "result_id"
+          "execution_id"
         ],
         "title": "BaselineRequest"
       },
@@ -6426,8 +6432,7 @@
         "type": "string",
         "enum": [
           "self_rating",
-          "token_probability",
-          "agreement"
+          "token_probability"
         ],
         "title": "ConfidenceSource"
       },

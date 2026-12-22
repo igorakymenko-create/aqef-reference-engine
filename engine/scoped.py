@@ -234,7 +234,6 @@ async def assess_expectation(engine, record, clause, reference, resolves=None, e
             if not preserve:excluded.append(oracle)
         else:
             wire_clause=deepcopy(member_clause)
-            if config["confidence_source"]=="agreement":wire_clause["judge"]["confidence_source"]="self_rating"
             child=await engine.judge(record,wire_clause,reference,persist=False)
             child["oracle"]=oracle
         members.append(child)
@@ -270,7 +269,7 @@ async def assess_expectation(engine, record, clause, reference, resolves=None, e
         if verdict is None or agreement<(consensus.get("min_agreement") or 0):
             if consensus.get("on_disagreement","human_review")=="fail":
                 verdict="fail"
-                confidence=min((r["confidence"] for r in voters),default=0)
+                confidence=min((r["confidence"] for r in voters if r["verdict"]=="fail"),default=0)
             else:disagreement=True
         if disagreement:result["disposition"]="awaiting_review"
         else:

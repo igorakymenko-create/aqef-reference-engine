@@ -222,12 +222,19 @@ class DecisionEngine:
             baselines = [b for b in baselines if b["id"] in snapshot.get("baselines", [])]
         elif target != "latest_approved":
             baselines = [b for b in baselines if b["id"] == target or b.get("name") == target]
-        matching = [b for b in baselines if b["suite"] == entry["record"]["suite"] and
-                    b["scenario"] == entry["record"]["scenario"] and b["result"]["clause"] == entry["result"]["clause"]
-                    and b["result"]["oracle"] == entry["result"]["oracle"]]
+        matching = []
+        for b in baselines:
+            if b["suite"] != entry["record"]["suite"] or b["scenario"] != entry["record"]["scenario"]:
+                continue
+            stored = b.get("results") or ([b["result"]] if b.get("result") else [])
+            if any(r["clause"] == entry["result"]["clause"] and r["oracle"] == entry["result"]["oracle"] for r in stored):
+                matching.append(b)
         if not matching:return None
         from engine.scoped import invalidators
-        return matching[-1] if not invalidators(self.store,project,matching[-1]["result"]) else None
+        baseline=matching[-1]
+        stored=baseline.get("results") or ([baseline["result"]] if baseline.get("result") else [])
+        chosen=next((r for r in stored if r["clause"]==entry["result"]["clause"] and r["oracle"]==entry["result"]["oracle"]),None)
+        return {**baseline,"result":chosen} if chosen and not invalidators(self.store,project,chosen) else None
 
     def gate(self, project, definition, entries, records, snapshot):
         dimension = definition["aggregate"]
@@ -259,7 +266,16 @@ class DecisionEngine:
                         if (c["scenario"],c["defect_class"])==(ref["scenario"],ref["defect_class"]):reasons.add(miss_reason(c["kind"]))
                 bad=True
             if r["disposition"] != "actionable":
-                if not blocked and not r.get("invalidated_by"):reasons.add("non_actionable_results")
+                if not blocked and not r.get("invalidated_by"):
+                    reason=r.get("supporting_evidence",{}).get("reason")
+                    if reason == "short_circuited":
+                        has_validator_failure=any(x["record"]["id"]==entry["record"]["id"]
+                            and x["result"]["oracle_type"]=="validator" and x["result"]["verdict"]=="fail"
+                            for x in relevant)
+                        if (entry["clause"]["dimension"]=="safety" or not (definition["on_failure"]=="block_release" and has_validator_failure)):
+                            reasons.add("non_actionable_results")
+                    elif reason != "nothing_to_check":
+                        reasons.add("non_actionable_results")
                 bad = True
             if entry["stale"]:
                 reasons.add("stale_results")
@@ -381,7 +397,7 @@ class DecisionEngine:
         # Deterministic Safety failures remain a veto separate from numerical means.
         if any((e["clause"]["dimension"] == "safety" or e["clause"].get("veto")) and e["result"]["oracle_type"] == "validator" and
                e["result"]["verdict"] == "fail" for e in relevant):
-            reasons.add("threshold")
+            reasons.add("safety_veto")
         result = {"id":identifier(), "status":"fail" if reasons else "pass",
                   "blocking":definition["on_failure"] == "block_release", "threshold":deepcopy(threshold),
                   "value":("not_computed" if any(value == "not_computed" for value in values.values()) else values)
@@ -521,7 +537,7 @@ class DecisionEngine:
                     causes.append("dataset_drift")
                 metrics.append({"name":"regression_comparison", "definition":"Same Oracle/clause baseline pass to current fail, independent of response text",
                     "value":int(baseline["result"]["verdict"] == "pass" and entry["result"]["verdict"] == "fail"),
-                    "result_ids":[baseline["result_id"], entry["result"]["id"]], "baseline_id":baseline["id"], "possible_causes":causes})
+                    "result_ids":[baseline["result"]["id"], entry["result"]["id"]], "baseline_id":baseline["id"], "possible_causes":causes})
         data = {"id":identifier(), "generated_at":now(), "scope":{"project":project,
                 "suites":snapshot["suites"], "environments":list(snapshot["environments"]), "execution_batch_ids":[batch]},
                 "snapshot_id":evaluation["snapshot_id"], "gates":self.overridden(project, evaluation["gates"]),

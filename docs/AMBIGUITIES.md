@@ -1,4 +1,4 @@
-# Ambiguities Log
+# Ambiguities Log — current target AQEF 1.0-CR2 (draft)
 
 ## 46. Plugin registry scope and repeatability (XVI, C.3)
 
@@ -34,6 +34,21 @@
   version cannot be bound by a new or changed configuration or invoked again.
   Historical Results, Baselines, materialized Dataset rows and Metrics remain
   readable. Assessment on an existing retired binding returns unavailable.
+
+## 48. CR2 clause coverage, short-circuit scope and comparison inputs
+
+- **Section:** V Validator Pipeline; III Retry; C.7 dispositions; X Baselines; VI Voting; VIII Seeded Controls.
+- **Quotation:** “Every Constraint ... MUST be checked, whatever an earlier one returned”; “Every clause ... MUST have a Result for each Execution”; “The panel Result's Confidence MUST be the lowest own Confidence among them”; “An Oracle's input MUST NOT contain the verdict expected”.
+- **Readings:** Validator failure can stop later Constraints, or only Expectations; no-conversation Executions can have no Results, or one `no_conversation` Result per clause; regression can divide by all current clauses, or only clauses with actionable Baseline and current Results; voting panel Confidence can use all votes, or only the winning side.
+- **Choice:** Run every Constraint. A Validator unavailable result or a failed veto short-circuits Expectations and records `short_circuited`; `nothing_to_check` is neutral. Record `no_conversation` for each clause after unsuccessful retries. Compare only clauses actionable on both sides, and use the winning side's minimum Confidence. Keep Oracle inputs free of control and reference labels. The text does not fully specify the identity fields of a skipped Expectation Result; current code uses the configured Oracle identity and stores the reason in supporting evidence.
+- **Unresolved text issue:** CR2 calls for label-free inputs but does not name a complete redaction list for indirect answer-key clues. It gives examples, not an exhaustive transform. Current invocation inputs omit control metadata and Dataset labels; no generic text redactor is applied.
+
+## 49. CR1.4 to CR1.10 editorial status
+
+- **Section:** all CR2 changed sections; requested comparison interval.
+- **Quotation:** the supplied diff is titled `CHANGES-from-1.0-CR1.10.diff`.
+- **Readings:** infer the prior interval was editorial from the CR2 diff base, or verify the 1.0-CR1.4 to CR1.10 history directly.
+- **Choice:** cannot verify from this archive alone: it contains neither the CR1.10 source nor the CR1.4-to-CR1.10 diff. The implementation notes do not claim this interval was editorial. This remains open pending those source materials.
 
 ## 45. Pipeline evaluation identity and waiting (XIII, XII, Appendix C)
 
@@ -181,7 +196,7 @@ The meaning of an explicit `prompt` on a Replay Scenario remains open with the p
   clauses keep separate source weights; extending a Contract never applies the
   child's weight to inherited clauses. This makes the stricter reading explicit.
 
-Current target: **AQEF WD 0.41.5**. Earlier version numbers below describe historical
+Current target: **AQEF 1.0-CR2 (draft)**. Earlier version numbers below describe historical
 decisions; adopted clarifications and remaining interpretations are identified explicitly.
 
 ## 35. Missing current clauses and a not-computed full aggregate (0.41.3)
@@ -271,8 +286,10 @@ decisions; adopted clarifications and remaining interpretations are identified e
   No response is a vote. Missing availability without control exclusion blocks as
   oracle_unavailable when quorum is otherwise met; control exclusions below quorum
   yield not_assessed. Only voting/confidence_weighted_mean are supported methods.
-  Member agreement confidence_source requests self_rating on the wire and retains the
-  configured source in identity; agreement is reported separately.
+  CR2 settles voting-panel Confidence to the minimum own Confidence on the verdict's
+  side, including a fail selected by on_disagreement; Human Review routing has no
+  panel Confidence. The former agreement confidence_source behavior is superseded:
+  CR2 permits only self_rating and token_probability.
   Unavailable-panel recovery preserves already returned verdicts and retries only
   members that failed before any verdict, including when malformed Confidence made
   the overall response unavailable. It cannot solicit a replacement for a real vote.
@@ -381,7 +398,10 @@ decisions; adopted clarifications and remaining interpretations are identified e
 - **Choice:** reusable versions are sha256 of canonical Contract content, stored with
   full contents; effective per-Scenario Contracts also frozen for deterministic clause
   comparison. Baseline POST requires execution_id and result_id; server adds id and
-  approval metadata. Optional name is used for regression lookup. Latest accepted
+  approval metadata. CR2 now permits `result_id` to be absent, designating every
+  effective Result at approval time; when present it designates only that Result.
+  The engine stores the selected Results and leaves old baseline records unchanged.
+  Optional name is used for regression lookup. Latest accepted
   matching Baseline wins only with explicit latest_approved; Snapshot comparison uses
   its frozen Baseline IDs. Incompatible Oracle/clause or absent references are uncomputed
   comparisons rather than response text diffs. Baselines need not be passes, but must
@@ -447,9 +467,10 @@ decisions; adopted clarifications and remaining interpretations are identified e
   and apply declared composition before deciding whether to invoke Judges.
 - **Choice:** record all Constraint outcomes, cheapest-first, then apply policy. OR needs
   a passing Constraint; AND and hard-veto require all. A failed veto or any unavailable
-  Constraint blocks regardless of OR. Empty Constraints pass vacuously. No fake skipped
-  Judge Result uses not_assessed (C.7 reserves that for controls/quorum). Policies cannot
-  silently bypass an unavailable check. hard-veto's undeclared base is conservatively AND.
+  Constraint blocks regardless of OR. Empty Constraints pass vacuously. CR2 supersedes
+  the former no-skipped-Result interpretation: stopped Expectations receive not_assessed
+  with reason short_circuited. Policies cannot silently bypass an unavailable check.
+  hard-veto's undeclared base is conservatively AND.
 
 ## 14. Custom Validator registration
 - **Section:** Volume V Custom Validators, Validator SDK; Appendix C §C.4.
@@ -490,6 +511,8 @@ decisions; adopted clarifications and remaining interpretations are identified e
   omitted from Result, >1 copied. The engine cannot infer semantic assertion count from
   free text; the provider must report it honestly. Single Judge agreement is rejected
   at preflight, since panel agreement cannot replace its own Confidence (VI Confidence).
+  CR2 closes the source question: agreement is not a Judge Confidence source at all;
+  historical records remain readable, but active configuration must reject the value.
 
 ## 16. Unavailable and malformed Judge responses
 - **Section:** VI Judge Architecture, Confidence; C.7.

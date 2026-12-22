@@ -52,7 +52,7 @@ class OverrideRequest(BatchRequest):
 
 class BaselineRequest(AQEFBaseModel):
     execution_id: StrictStr
-    result_id: StrictStr
+    result_id: StrictStr | None = None
     name: StrictStr | None = None
 
 
@@ -213,14 +213,17 @@ def get_decision_router(storage, principal_dep, provider):
         record = storage.get_execution(project, request.execution_id)
         if record is None:
             raise HTTPException(404, "Execution not found")
-        result = next((r for r in effective(storage.list_results(project, record["id"])) if r["id"] == request.result_id), None)
-        if not result or result["disposition"] != "actionable" or invalidators(storage,project,result) or record["status"] != "completed":
-            raise HTTPException(409, "Baseline requires an effective actionable Result of a completed Execution")
+        results = [r for r in effective(storage.list_results(project, record["id"]))
+                   if request.result_id is None or r["id"] == request.result_id]
+        if (not results or any(r["disposition"] != "actionable" or invalidators(storage,project,r) for r in results)
+                or record["status"] != "completed"):
+            raise HTTPException(409, "Baseline requires effective actionable Results of a completed Execution")
         if record["configuration"]["scenario"]["seeded_control"]:
             raise HTTPException(409, "Seeded Control cannot designate subject baseline")
         meta, approval = govern(storage, principal, project, "baseline_approve", request.execution_id, person_only=True)
         data = {"id":identifier(), "suite":record["suite"], "scenario":record["scenario"], "environment":record["environment"],
-                "execution_id":record["id"], "result_id":result["id"], "result":result,
+                "execution_id":record["id"], "result_id":request.result_id,
+                "results":results, "result":results[0] if len(results)==1 else None,
                 "configuration":record["configuration"], "dataset":record["dataset"],
                 "evidence":{"conversation":record["conversation"], "artifacts":record["artifacts"]},
                 "approval_id":approval, **meta}

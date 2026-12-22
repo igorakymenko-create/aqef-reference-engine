@@ -1,4 +1,4 @@
-# AQEF Engine API Documentation — Candidate Recommendation 1.0-CR1.2
+# AQEF Engine API Documentation — Candidate Recommendation 1.0-CR2 (draft)
 
 ## Plugin registry (Appendix C §C.3)
 
@@ -29,10 +29,10 @@ with `read` and returns 404 if it is absent.
 
 This documents the implemented API, including known differences from the specification.
 See [CONFORMANCE-STATEMENT.md](CONFORMANCE-STATEMENT.md) and the rule-level
-[review](CONFORMANCE-REVIEW.md). The engine documents its scoped claim at 1.0-CR1.2. The review lists pending verification and skipped SHOULDs.
+[review](CONFORMANCE-REVIEW.md). The engine documents its scoped claim at 1.0-CR2 (draft). The review lists pending verification and skipped SHOULDs.
 
-The slice-12 Conformance update changes no API behavior. Runtime metadata and the
-published OpenAPI snapshot retain the unchanged engine build version 0.41.5.
+Slice 18 updates runtime metadata and the published OpenAPI version to AQEF
+Candidate Recommendation 1.0-CR2 (draft).
 A.8 reserves synthetic Datasets and all Dataset mechanisms: they are rejected at load
 and on changes, regardless of capability claims; empty mechanisms names no type.
 
@@ -772,14 +772,14 @@ GET collection/id includes revoked policies; no policy PUT/PATCH is provided.
 POST `/projects/demo/baselines`, Person with baseline_approve:
 
 ```json
-{"execution_id":"execution-1","result_id":"result-1","name":"release-reference"}
+{"execution_id":"execution-1","name":"release-reference"}
 ```
 
 Response 201 includes the following fields, plus full frozen result/configuration/evidence:
 
 ```json
 {"id":"baseline-1","name":"release-reference","suite":"smoke","scenario":"greeting","environment":"staging",
- "execution_id":"execution-1","result_id":"result-1","dataset":"greetings@1",
+ "execution_id":"execution-1","result_id":null,"results":[{"id":"result-1"}],"dataset":"greetings@1",
  "approved_by":"reviewer","approved_at":"2026-10-24T12:04:00+00:00","approval_role":"baseline-reviewer","approval_id":"approval-5",
  "result":{"id":"result-1","execution":"execution-1","clause":"shape","oracle_type":"validator","oracle":"schema-configuration","verdict":"pass","confidence":"not_applicable","disposition":"actionable","supporting_evidence":{},"recorded_at":"2026-10-24T11:59:00+00:00"},
  "configuration":{"environment":{"name":"staging","model_version":"subject-v1","prompt_version":"p1","tool_configuration":null,"action_boundary":null,"infra_target":"local"},"scenario":{"name":"greeting","prompt":{"template":"Hello"},"contract":null,"dataset":"greetings@1","variables":null,"seeded_control":null,"evidence":null},"contract":{"name":"effective_contract","constraints":[{"id":"shape","validator":"schema","target":"response","expected":{"type":"string"},"veto":false,"dimension":"functional","defect_classes":null}],"expectations":[],"policies":null,"extends":[],"clause_weights":{"constraints":[1.0],"expectations":[]}},"execution":{"timeout":"30s","scheduling":"sequential","parallelization":1,"retry":null},"validators":{}},
@@ -788,8 +788,9 @@ Response 201 includes the following fields, plus full frozen result/configuratio
 
 The frozen configuration/result above illustrates nesting; actual values are copied
 verbatim from the designated Execution/Result, including all resolved schema fields.
-Baseline must reference a current effective actionable Result, never a control or
-unfinished Execution. GET `/baselines` and `/baselines/{id}` retain approval and pinned
+With `result_id` absent, a Baseline freezes every effective Result of the completed
+Execution; with `result_id`, it freezes only that current effective actionable Result.
+Both forms reject controls and unfinished Executions. GET `/baselines` and `/baselines/{id}` retain approval and pinned
 Dataset/Contract/Environment/Evidence. No run automatically updates a Baseline.
 Regression Gate uses aggregate regression, maximum numeric regression-rate threshold
 (ordinarily 0) and compare_against named Baseline/id, latest_approved or Snapshot id.
@@ -1207,4 +1208,4 @@ Create status is listed per operation; all GET/PUT actions below return 200 unle
 | GET | `/projects/{project}/requalifications` | 200 | no body → dynamic JSON |
 | GET | `/healthz` | 200 | no body → dynamic JSON |
 
-Framework `/docs`, `/docs/oauth2-redirect`, `/redoc` and `/openapi.json` also require a bearer token (401 without one). They are not Reference UI. `/healthz` returns `{"status":"ok","specification_version":"0.41.5"}` with authentication. To view browser documentation, the browser must supply the Authorization header; no login/cookie flow is provided.
+Framework `/docs`, `/docs/oauth2-redirect`, `/redoc` and `/openapi.json` also require a bearer token (401 without one). They are not Reference UI. `/healthz` returns `{"status":"ok","specification_version":"1.0-CR2"}` with authentication. To view browser documentation, the browser must supply the Authorization header; no login/cookie flow is provided.

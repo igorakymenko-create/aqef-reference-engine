@@ -203,5 +203,175 @@
         "url": "https://github.com/igorakymenko-create/AQEF/blob/main/part-iv-enterprise-architecture/volume-xii-governance.md"
       }
     ]
+  },
+  "slice_18": {
+    "ref": "1.0-CR2 (draft)",
+    "archive_sha256": "a912d64910ca92b9b4828b3bbe8a587903020223234c6325a1682d67fb4ed04d",
+    "files": [
+      {
+        "path": "part-iv-enterprise-architecture/volume-xi-reporting-analytics.md",
+        "sha256": "43066224e2d2d1192c133c9f6be2f43d80e7c107233fd75481637dda7616c94c"
+      },
+      {
+        "path": "part-iv-enterprise-architecture/volume-xiii-cicd-integration.md",
+        "sha256": "fcde141b7513867c12841d382a034f0c8a007a75df65b327bb5ba2e03b079d78"
+      },
+      {
+        "path": "part-iv-enterprise-architecture/volume-xv-reference-ui.md",
+        "sha256": "abca430a9b165e1a3526de4136a49ae5babe7461679c16ef950d3bb0302cda8c"
+      },
+      {
+        "path": "part-iv-enterprise-architecture/volume-xii-governance.md",
+        "sha256": "94b47a05bb069ad84d62a3e752d0af27b0dd14d86f48a5bf7faadbea4e9e02b0"
+      },
+      {
+        "path": "part-iv-enterprise-architecture/volume-xiv-sdk-apis.md",
+        "sha256": "19eed2db93ab681613ba96c23887ca1fea80254cf53a55d6d89ed84e29d5d713"
+      },
+      {
+        "path": "part-ii-execution/volume-v-validator-engine.md",
+        "sha256": "6dea5b12ab390cf5e01894efc4e8235885ee9cb52e68f9aa77ed8dd5eb561491"
+      },
+      {
+        "path": "part-ii-execution/volume-vi-judge-engine.md",
+        "sha256": "49759e107aabcb7b9cdce6c5800fa8039f90fa6a902c176cfb7078e1a247d02a"
+      },
+      {
+        "path": "part-ii-execution/volume-iii-execution-engine.md",
+        "sha256": "f75a4aa0821e2998a2a9accac8f7bc37e8ad01cb404d2c27757c20732e80cb86"
+      },
+      {
+        "path": "part-ii-execution/volume-iv-dataset-engine.md",
+        "sha256": "444f05e5f7454dfe0b8b5ab0c0b9b7b9e5484fe061511013d59333b146d7bba3"
+      },
+      {
+        "path": "appendices/appendix-d-glossary.md",
+        "sha256": "b26a2de3368790ba722f2ed38b0bcf70ec72de05b2012f8db980b347fa1e6b5a"
+      },
+      {
+        "path": "appendices/appendix-e-uml-diagrams.md",
+        "sha256": "cf401f702a4d0687ec6beb875b028eaf58c5173220d32a8a93b5407083a957f8"
+      },
+      {
+        "path": "appendices/appendix-j-migration-guide.md",
+        "sha256": "bf142e504ef0bb4277763682a533c534396ea005d839c79b46c2e866f8d111b4"
+      },
+      {
+        "path": "appendices/appendix-i-best-practices.md",
+        "sha256": "80ba4b2644dd3029229112b5ecfc0fe1651bfb9c376a84e8250484dbf028c5f8"
+      },
+      {
+        "path": "appendices/appendix-f-sequence-diagrams.md",
+        "sha256": "0683066283f157b58416f6ec7ff87a03ce5d716142c3205978f8ef11b99bdfce"
+      },
+      {
+        "path": "appendices/appendix-b-json-schema.md",
+        "sha256": "9352414ed224ad07f4c44111a920065b08d5385432546d223735633f404ef493"
+      },
+      {
+        "path": "appendices/appendix-k-quick-start-guide.md",
+        "sha256": "653f47b9c08257dafed37d0d0231121ef4cd8b8139c34cf0842c604964b9ce4f"
+      },
+      {
+        "path": "appendices/appendix-g-c4-model.md",
+        "sha256": "b27460341d13526bab86721ad9bf92cf8067f4d49fae9a6d30ce1c1b67531faa"
+      },
+      {
+        "path": "appendices/appendix-c-rest-api-specification.md",
+        "sha256": "19ec3a2394c0d0d3f8245690239929cb848ff261d78d2d5338c4ea455681eb6d"
+      },
+      {
+        "path": "appendices/appendix-h-reference-examples.md",
+        "sha256": "7e4e465cf0a18c3bf6d557d3dcc48f8ecac087cb2052eaddbf91bd2bd92cb8cf"
+      },
+      {
+        "path": "appendices/appendix-a-yaml-specification.md",
+        "sha256": "174dd5a98796e48273388ee92ccfceba283b2163ca23aea71aafe53a33809b73"
+      },
+      {
+        "path": "part-iii-testing-methodology/volume-x-regression-baselines.md",
+        "sha256": "b6fbd931336f589a3130de7137ee45d9f22396428294bd035ed75efeef482eba"
+      },
+      {
+        "path": "part-iii-testing-methodology/volume-vii-quality-contracts.md",
+        "sha256": "25c82d1f1c66a08fb63eced31b938a597b52dc59e16e8f38ed4f8de8d145266c"
+      },
+      {
+        "path": "part-iii-testing-methodology/volume-ix-test-types.md",
+        "sha256": "9c7384a985179e09d78a6759389be474b6dd5d5779c4e44caf0275adfc4138dc"
+      },
+      {
+        "path": "part-iii-testing-methodology/volume-viii-test-design.md",
+        "sha256": "ef424f8fefeb12452623dce90770a4b2e8f7c2d8fc1cd9a5f20627a914942e7e"
+      },
+      {
+        "path": "LICENSE",
+        "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+      },
+      {
+        "path": "CHANGES-from-1.0-CR1.10.diff",
+        "sha256": "840db54d24ed1bb4d88349cff19babf8ec34d876c6cb110c8f367bcfba66e763"
+      },
+      {
+        "path": "front-matter/00-document-status.md",
+        "sha256": "f3bb220a13043160cb74bc8012a96743cac0e9fba4703a6424accf5c819c36e0"
+      },
+      {
+        "path": "front-matter/03-license.md",
+        "sha256": "19e4cd04977b6a72bbc5b597751aef7f456fe521bd96aed225241d6b5774bb25"
+      },
+      {
+        "path": "front-matter/02-contributors.md",
+        "sha256": "f04cbf8a8dbf9fe0d98f28ce0bf188610f6ea7381edc527239bbe19157db7f2a"
+      },
+      {
+        "path": "front-matter/04-preface.md",
+        "sha256": "8b0ab583d7cf47040db5c630ff00b4841f85124558f88b58b42043649ed38477"
+      },
+      {
+        "path": "front-matter/07-intended-audience.md",
+        "sha256": "5160f49ce822803e015c7bc2dbfc8c370223423963eff88a42f7d957df498032"
+      },
+      {
+        "path": "front-matter/06-scope.md",
+        "sha256": "cab4e69b03c60f065b31abaee6bc118bf608aeff131d48af9b73ba8c205bd79a"
+      },
+      {
+        "path": "front-matter/05-purpose.md",
+        "sha256": "28dc93d3a54192af988875fc119193633b2d5983e531e5198b3da62a08ffd114"
+      },
+      {
+        "path": "front-matter/08-terminology.md",
+        "sha256": "5310088f0e7803d44ccfe2c1408c29b59c22c021672ec6b76188d7ee98be4178"
+      },
+      {
+        "path": "front-matter/09-normative-language.md",
+        "sha256": "48ecd36bec7c7f9bd272e1445518feb11707c227d7b008ab2ce93de4bb191f7a"
+      },
+      {
+        "path": "front-matter/10-conformance.md",
+        "sha256": "eda8cfd931329e47a4dc3d0e8b666d564f320e32697a9a39a4aabdfd36372eeb"
+      },
+      {
+        "path": "index.md",
+        "sha256": "061c94551567ff6aca79a979a59174106260559bb5f2013372246530d5972ec1"
+      },
+      {
+        "path": "part-i-foundations/volume-i-architecture-concepts.md",
+        "sha256": "1b198fdda2ec49a304ea84a70e814d891250682f9994fab8d4d1c3d6cbf9cb4b"
+      },
+      {
+        "path": "part-i-foundations/volume-ii-domain-model.md",
+        "sha256": "dfd65112b8a96359ea7f6fc664d3f3ee42ddf6cfa66dae4cb8fee2226ca92408"
+      },
+      {
+        "path": "part-v-extensibility/volume-xvi-plugin-architecture.md",
+        "sha256": "1da6efd8b84257774ae9a8311b11d2798e208bdc205951ce4188cf3980d022d0"
+      },
+      {
+        "path": "part-v-extensibility/volume-xvii-reference-implementations.md",
+        "sha256": "03e7515cbb61d96c5d73ee05c83e6d51b8f09bd7b331fd207f5156f1ec782df4"
+      }
+    ]
   }
 }

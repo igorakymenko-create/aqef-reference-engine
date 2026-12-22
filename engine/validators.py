@@ -27,6 +27,10 @@ def number(value):
     return value
 
 
+class NothingToCheck(ValueError):
+    """Evidence exists, but the requested target has no value."""
+
+
 def reject_json_constant(value):
     raise ValueError(f"Invalid JSON constant {value}")
 
@@ -171,8 +175,13 @@ def select_target(record, path):
         if isinstance(value, str):
             value = json.loads(value, parse_constant=reject_json_constant)
         if isinstance(value, list):
-            value = value[int(part)]
+            try:
+                value = value[int(part)]
+            except (IndexError, ValueError):
+                raise NothingToCheck(f"Target '{path}' holds nothing") from None
         else:
+            if not isinstance(value, dict) or part not in value:
+                raise NothingToCheck(f"Target '{path}' holds nothing")
             value = value[part]
     return deepcopy(value)
 
@@ -230,8 +239,6 @@ def tool_call_check(target, expected, tools):
     for rule in rules.values():
         validate_parameter_schema(rule)
     calls = target if isinstance(target, list) else [target]
-    if not calls and "arguments" in expected:
-        return False, {"errors": [{"reason": "no matching tool call"}]}
     errors = []
     for index, call in enumerate(calls):
         if (not isinstance(call, dict) or not isinstance(call.get("name"), str)

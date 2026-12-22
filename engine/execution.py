@@ -104,8 +104,6 @@ class ExecutionEngine:
                 if effective.policies and effective.policies.validator_composition not in ("AND", "OR", "hard-veto"):
                     raise ValueError("Unsupported validator_composition")
                 for expectation in effective.expectations:
-                    if expectation.judge and expectation.judge.confidence_source.value == "agreement":
-                        raise ValueError("Single Judge cannot use panel agreement as its Confidence")
                     judges = [expectation.judge] if expectation.judge else (expectation.multi_judge.judges or [expectation.multi_judge.judge]) if expectation.multi_judge else []
                     for judge in judges:
                         if judge.model.strip().lower() == env.model_version.strip().lower():

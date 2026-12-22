@@ -10,7 +10,7 @@ from typing import Literal
 
 from engine.models.base import AQEFBaseModel
 from engine.plugins import assessment_reply, invoke
-from engine.validators import COST_ORDER, BUILTINS, boundary_attempts, canonical, number, select_target, check_builtin, custom_check
+from engine.validators import COST_ORDER, BUILTINS, NothingToCheck, boundary_attempts, canonical, number, select_target, check_builtin, custom_check
 
 
 def timestamp():
@@ -122,6 +122,10 @@ class AssessmentEngine:
             result["verdict"] = "pass" if passed else "fail"
             result["disposition"] = "actionable"
         except Exception as exc:
+            if isinstance(exc, NothingToCheck):
+                result.update(disposition="not_assessed", supporting_evidence={"configuration":deepcopy(clause), "reason":"nothing_to_check"})
+                if resolves: result["resolves"] = resolves
+                return self.storage.append_result(record["project"], result) if persist else result
             supporting["error"] = f"{type(exc).__name__}: {exc}"
         if resolves:
             result["resolves"] = resolves
@@ -165,10 +169,21 @@ class AssessmentEngine:
     async def assess(self, record):
         contract = record["configuration"]["contract"]
         if record["status"] != "completed":
-            if boundary_attempts(record["artifacts"]):
-                for index, clause in enumerate(contract["constraints"]):
-                    if clause["validator"] == "boundary":
-                        self.validate(record, clause, clause_reference(contract, "constraints", index))
+            for kind in ("constraints", "expectations"):
+                for index, clause in enumerate(contract[kind]):
+                    if kind == "constraints":
+                        oracle_type, oracle = "validator", validator_identity(record, clause)
+                    elif clause.get("judge"):
+                        oracle_type, oracle = "judge", judge_identity(clause)
+                    elif clause.get("human_reviewer"):
+                        oracle_type = "human_reviewer"
+                        oracle = canonical({"type":"human_reviewer","role":clause["human_reviewer"].get("role","review"),"version":"1"})
+                    else:
+                        oracle_type, oracle = "judge", panel_identity(clause)
+                    skipped = result_base(record, clause_reference(contract,kind,index), oracle_type, oracle,
+                                          {"configuration":deepcopy(clause),"reason":"no_conversation"})
+                    skipped["disposition"] = "not_assessed"
+                    self.storage.append_result(record["project"], skipped)
             return
         constraints = list(enumerate(contract["constraints"]))
         constraints.sort(key=lambda item: COST_ORDER.get(item[1]["validator"], 4))
@@ -180,10 +195,26 @@ class AssessmentEngine:
             if result is None:
                 result = await self.assess_validator(record, clause, reference)
             outcomes.append((clause, result))
-        if any(r["disposition"] != "actionable" or (c["veto"] and r["verdict"] == "fail") for c, r in outcomes):
+        stopped = any(r["disposition"] == "oracle_unavailable" or (r["disposition"] == "actionable" and c["veto"] and r["verdict"] == "fail") for c, r in outcomes)
+        if stopped:
+            for index, clause in enumerate(contract["expectations"]):
+                if clause.get("judge"):
+                    skipped_type, skipped_oracle="judge",judge_identity(clause)
+                elif clause.get("human_reviewer"):
+                    reviewer=clause["human_reviewer"]
+                    skipped_type, skipped_oracle="human_reviewer",canonical({"type":"human_reviewer","role":reviewer.get("role","review"),"version":"1"})
+                else:
+                    skipped_type, skipped_oracle="judge",panel_identity(clause)
+                skipped=result_base(record,clause_reference(contract,"expectations",index),skipped_type,skipped_oracle,
+                    {"configuration":deepcopy(clause),"reason":"short_circuited"})
+                skipped["disposition"]="not_assessed"
+                self.storage.append_result(record["project"],skipped)
+            return
+        if any((r["disposition"] != "actionable" and r.get("supporting_evidence",{}).get("reason") != "nothing_to_check")
+               or (c["veto"] and r["verdict"] == "fail") for c, r in outcomes):
             return
         policy = (contract.get("policies") or {}).get("validator_composition", "AND")
-        passes = [r["verdict"] == "pass" for _, r in outcomes]
+        passes = [r["verdict"] == "pass" for _, r in outcomes if r.get("supporting_evidence",{}).get("reason") != "nothing_to_check"]
         passed = not passes or (any(passes) if policy == "OR" else all(passes))
         if not passed:
             return

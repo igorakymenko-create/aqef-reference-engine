@@ -1,8 +1,9 @@
 # AQEF Conformance Statement
 
-Updated 2026-11-16 for **AQEF Reference Engine, slice-17**, Python 3.12 / FastAPI /
+Updated 2026-12-22 for **AQEF Reference Engine, slice-18**, Python 3.12 / FastAPI /
 SQLite, one self-hosted application process. Specification target:
-**AQEF Candidate Recommendation 1.0-CR1.4**. The upstream revision history records no
+**AQEF Candidate Recommendation 1.0-CR2 (draft)**. No external run against 1.0-CR2
+has taken place yet. The upstream revision history records no
 new implementation requirements in 1.0-CR1.1 or 1.0-CR1.2. Exact
 retrieved paths and source blob IDs are in [SPECIFICATION-SOURCES.json](SPECIFICATION-SOURCES.json).
 Published 0.41.2 adopted O-1/O-2; 0.41.3 added Gate reasons/coverage and pre-run SHOULDs.
@@ -13,8 +14,8 @@ full B.2/B.3 validation on every configuration change, implemented in slice 11.
 
 ```yaml
 aqef_conformance:
-  specification_version: "1.0-CR1.4"
-  implementation: "AQEF Reference Engine slice-17"
+  specification_version: "1.0-CR2"
+  implementation: "AQEF Reference Engine slice-18"
   capabilities:
     - human_review
     - multi_judge
@@ -60,9 +61,10 @@ Decision are implemented; ordinary Results pass through Confidence handling befo
 aggregation. Topology is a deployment choice and removes no normative obligations.
 
 **Conformance claim:** AQEF Reference Engine claims **AQEF
-Conformance to Candidate Recommendation 1.0-CR1.4** for the capabilities listed
+Conformance to Candidate Recommendation 1.0-CR2 (draft)** for the capabilities listed
 above, with the non-negotiable core implicit. The GitHub Actions and plugin claims
-await the owner's external Conformance Test runs. The prior classification-(a)
+await the owner's external Conformance Test runs. No external run against 1.0-CR2
+has taken place yet. The prior classification-(a)
 findings are closed by the implementation and the 0.41.5 clarifications documented
 below. Known verification work (b) is not an assertion of an unmet MUST; deliberate
 SHOULD deviations are declared separately. This claim is based on the specification

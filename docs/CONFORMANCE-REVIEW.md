@@ -1,6 +1,6 @@
-# Specification review — through slice 17
+# Specification review — through slice 18
 
-Current target: `slice-17`, AQEF Candidate Recommendation **1.0-CR1.4**. The baseline ledger below was recorded in slice 6
+Current target: `slice-18`, AQEF Candidate Recommendation **1.0-CR2 (draft)**. No external run against CR2 has taken place. The baseline ledger below was recorded in slice 6
 against 0.41.1; the following current-release rows supersede affected source units.
 Baseline source links are pinned to that historical version, not shifted line numbers
 in the refreshed local kit. The current scope is listed in the
@@ -9,6 +9,19 @@ review with the implementation's own tests, not the AQEF Conformance Test
 Specification, a certification, or evidence that every normative check passes.
 
 ## Slice 17 — Plugin Architecture (1.0-CR1.4)
+
+## Slice 18 — AQEF 1.0-CR2 draft
+
+| Rule | Implementation and regression coverage |
+|---|---|
+| A.6 / VI Confidence sources | `engine/models/contract.py` rejects `agreement`; `tests/test_slice_18_cr2.py` checks removed values. Active legacy frozen records are not migrated; their Judge invocation fails closed. |
+| A.7 / VI Voting threshold | Independence voting requires an explicit threshold; stability defaults to majority. Model tests cover both outcomes. |
+| III / C.7 every clause has a Result | Failed executions now append `no_conversation`; stopped Expectations append `short_circuited`; target selection distinguishes absent artifacts from absent values. Direct selector and model tests are in `test_slice_18_cr2.py`. |
+| A.11 / X Baselines | POST permits omitted `result_id`, captures effective actionable Results, and regression lookup compares matching clauses. `engine/api/decision.py` and `engine/decision.py` implement the updated shape. |
+| A.12 / I Chapter 6 Gate reasons | Safety veto now reports `safety_veto`; `nothing_to_check` is non-blocking; regression remains the share of comparable regressions. |
+| VIII / VI Oracle answer keys | Current assessment payloads omit control metadata and admission does not invoke an Oracle. CR2's complete indirect-clue redaction boundary is underspecified; see ambiguity 48. |
+
+No CR2 external run has taken place. Local tests were added but not executed in this slice report.
 
 | Rule | Implementation and regression coverage |
 |---|---|

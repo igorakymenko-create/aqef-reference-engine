@@ -65,7 +65,6 @@ class Constraint(AQEFBaseModel):
 class ConfidenceSource(str, Enum):
     SELF_RATING = "self_rating"
     TOKEN_PROBABILITY = "token_probability"
-    AGREEMENT = "agreement"
 
 
 class JudgeConfig(AQEFBaseModel):
@@ -99,9 +98,7 @@ class ConsensusConfig(AQEFBaseModel):
         # threshold MAY appear only when method is voting; absent, it defaults to majority.
         # A numeric threshold MUST be a number, not a string: 0.75 is valid, "0.75" is not.
         if self.method == "voting":
-            if self.threshold is None:
-                self.threshold = "majority"
-            elif isinstance(self.threshold, str):
+            if isinstance(self.threshold, str):
                 if self.threshold not in ("majority", "unanimous"):
                     raise ValueError(f"String threshold for voting must be 'majority' or 'unanimous', got '{self.threshold}'")
             elif isinstance(self.threshold, (int, float)):
@@ -135,11 +132,15 @@ class MultiJudgeConfig(AQEFBaseModel):
                 raise ValueError("When purpose is 'independence', 'judges' is REQUIRED with at least 2 judges")
             if self.judge is not None or self.samples is not None:
                 raise ValueError("When purpose is 'independence', 'judge' and 'samples' MUST NOT appear")
+            if self.consensus.method == "voting" and self.consensus.threshold is None:
+                raise ValueError("A voting panel with purpose 'independence' MUST declare consensus.threshold")
         elif self.purpose == MultiJudgePurpose.STABILITY:
             if self.judge is None or self.samples is None:
                 raise ValueError("When purpose is 'stability', 'judge' and 'samples' are REQUIRED")
             if self.judges is not None:
                 raise ValueError("When purpose is 'stability', 'judges' MUST NOT appear")
+            if self.consensus.method == "voting" and self.consensus.threshold is None:
+                self.consensus.threshold = "majority"
         return self
 
 
