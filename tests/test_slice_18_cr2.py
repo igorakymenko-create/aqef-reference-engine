@@ -376,6 +376,16 @@ def test_regression_rate_is_unweighted_over_compared_clauses_only():
     assert "threshold" in result["reasons"]
 
 
+def test_regression_with_no_comparable_clause_is_insufficient_basis():
+    current=_gate_entry(_result("now","fail"))
+    record=current["record"]
+    result=DecisionEngine(_DecisionStore()).gate("p",{"aggregate":"regression","threshold":0,
+        "compare_against":"latest_approved","on_failure":"block_release","require_admitted_judges":False},
+        [current],[record],{"effective_contracts":{"s/n":record["configuration"]["contract"]}})
+    assert result["value"] == "not_computed"
+    assert result["reasons"] == ["insufficient_basis"]
+
+
 def test_other_aggregate_rules_are_documented():
     api=Path(__file__).resolve().parents[1].joinpath("docs","API.md").read_text(encoding="utf-8")
     assert "Dimension aggregates are weighted actionable pass rates" in api
