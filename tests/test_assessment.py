@@ -98,10 +98,14 @@ def test_composition_and_unavailable_short_circuit(harness, monkeypatch, policy,
     assert rows[0]["disposition"] == "actionable"
     assert rows[1]["verdict"] == (None if missing else "pass")
     assert len(calls) == (2 if judge_runs else 1)
-    assert len(rows) == (3 if judge_runs else 2)
+    # CR2 V: "Every Expectation the short-circuit skipped ... gets a Result with disposition `not_assessed` and reason `short_circuited`."
+    assert len(rows) == 3
     if missing:
         assert rows[1]["confidence"] == "not_applicable"
         assert rows[1]["disposition"] == "oracle_unavailable"
+    if not judge_runs:
+        assert rows[2]["disposition"] == "not_assessed"
+        assert rows[2]["supporting_evidence"]["reason"] == "short_circuited"
 
 
 @pytest.mark.parametrize("confidence,verdict,disposition,assertions", [
@@ -346,21 +350,31 @@ def test_unnamed_clauses_distinct_stable_and_identity_changes(harness, monkeypat
 
 
 def test_single_agreement_and_unknown_composition_reject_preflight(harness):
-    app, client, calls = configure(harness, assessment_project(expectations=[expectation(judge={
-        "model":"judge-v1", "confidence_source":"agreement"})]))
-    assert client.post(BASE, json={"suite":"s","environment":"test"}, headers=HEADERS).status_code == 422
+    # CR2 A.6: "How Confidence is derived: `self_rating` or `token_probability` ... no other value is accepted."
+    _, client, calls = harness
+    response=client.post("/projects",json=assessment_project(expectations=[expectation(judge={
+        "model":"judge-v1", "confidence_source":"agreement"})]),headers=HEADERS)
+    assert response.status_code == 422
     assert not calls
 
 
 def test_failed_execution_never_assessed(harness, monkeypatch):
-    app, client, _ = configure(harness, assessment_project())
+    p=assessment_project()
+    p["execution"]={"retry":{"max_attempts":2,"on":"infrastructure_failure"}}
+    app, client, calls = configure(harness, p)
 
     async def fail(*args):
+        calls.append(args)
         raise httpx.ConnectError("subject offline")
     monkeypatch.setattr(app.state.provider, "call", fail)
     record = run(client)["executions"][0]
     assert record["status"] == "infrastructure_failure"
-    assert results(client, record) == []
+    assert len(calls)==3
+    # CR2 III Retry: "every clause of its effective Contract gets a Result with disposition `not_assessed` and reason `no_conversation`."
+    rows=results(client, record)
+    assert len(rows) == 1
+    assert rows[0]["disposition"] == "not_assessed"
+    assert rows[0]["supporting_evidence"]["reason"] == "no_conversation"
 
 
 def test_real_judge_http_and_restart(harness, monkeypatch, tmp_path):

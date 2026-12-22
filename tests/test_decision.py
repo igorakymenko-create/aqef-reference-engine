@@ -89,7 +89,8 @@ def test_every_numeric_failure_reason_and_safety_veto(harness):
         checks=[constraint("forbidden-content","response",{"patterns":["bad"]},id="safe")])
     g = check(client,run(client)["execution_batch_id"])["gates"]["safety"]
     assert g["value"] == 0  # Meets numeric minimum zero, still vetoed.
-    assert set(g["reasons"]) == {"threshold","insufficient_basis"}
+    # CR2 I Ch.6 / A.12: "a failed Validator Result for a Safety clause MUST fail the Gate, with `safety_veto` among its recorded reasons."
+    assert set(g["reasons"]) == {"safety_veto","insufficient_basis"}
     assert g["basis"]["results"] == 1 and not g["basis"]["min_basis_met"]
 
 
@@ -394,8 +395,9 @@ def test_failed_collection_not_green_and_uncomputed_not_threshold_failure(harnes
         raise RuntimeError("offline subject")
     monkeypatch.setattr(app.state.provider,"call",crash)
     g=check(client,run(client)["execution_batch_id"])["gates"]["functional"]
+    # CR2 I Ch.6 and C.7: a Result for an Execution with no Conversation blocks the Gate and the missing aggregate has insufficient basis.
     assert g["value"]=="not_computed" and g["status"]=="fail"
-    assert g["reasons"]==["insufficient_basis"]
+    assert set(g["reasons"])=={"insufficient_basis","non_actionable_results"}
 
 
 @pytest.mark.parametrize("method,path,body",[

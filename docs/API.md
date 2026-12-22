@@ -31,8 +31,8 @@ This documents the implemented API, including known differences from the specifi
 See [CONFORMANCE-STATEMENT.md](CONFORMANCE-STATEMENT.md) and the rule-level
 [review](CONFORMANCE-REVIEW.md). The engine documents its scoped claim at 1.0-CR2 (draft). The review lists pending verification and skipped SHOULDs.
 
-Slice 18 updates runtime metadata and the published OpenAPI version to AQEF
-Candidate Recommendation 1.0-CR2 (draft).
+Slice 18 changes the Conformance target to AQEF 1.0-CR2. The engine package and
+runtime metadata continue to report implementation build version 0.41.5.
 A.8 reserves synthetic Datasets and all Dataset mechanisms: they are rejected at load
 and on changes, regardless of capability claims; empty mechanisms names no type.
 
@@ -639,12 +639,21 @@ Results contribute 1/0 at face value, weighted by each clause’s positive sourc
 excluded. Missing evidence, unresolved Results, staleness and required-but-missing Judge
 Admission cannot silently pass. Every applicable failure reason is reported in reasons;
 reasons is absent on pass. Empty/uncomputed values are `"not_computed"`, never null.
+`nothing_to_check` is counted as not actionable but does not block by itself. A
+`short_circuited` Expectation blocks unless a blocking Gate in the same scope reads its
+failed Validator cause; a Safety Expectation always blocks when skipped.
 
-Dimension aggregates are functional/semantic/safety/operational. Scalar threshold is a
-minimum pass rate. overall scalar averages dimension means. ThresholdMaps select named
+Dimension aggregates are weighted actionable pass rates: the sum of the source-Contract
+weights of passing Results divided by the weights of all actionable Results. Confidence
+decides actionability before this calculation and does not discount again. For safety,
+the rate reads Judge and Human Reviewer Results when present, otherwise Validator Results;
+a failed Validator Result for a Safety clause still fails the Gate with `safety_veto`.
+Scalar threshold is the minimum rate that passes. overall scalar averages dimension means. ThresholdMaps select named
 dimensions, pass_rate, latency_ms, total_tokens or cost; resource values are per-Execution
 means with maximum numeric bounds. Other numeric bounds are minima (regression bounds
-are maxima). Explicit bounds use `{"min":0.9,"max":1}`. For overall, a map can combine
+are maxima). Regression is the unweighted share of comparable clauses that changed from
+pass to fail; clauses without actionable current and Baseline Results are excluded. No
+comparable clause is `not_computed` with `insufficient_basis`. Explicit bounds use `{"min":0.9,"max":1}`. For overall, a map can combine
 dimensions at declared weights:
 `{"functional":{"min":0,"weight":9},"semantic":{"min":0,"weight":1},"overall":0.9}`.
 Weight must be positive and used with an overall bound; without overall, map entries
@@ -1208,4 +1217,4 @@ Create status is listed per operation; all GET/PUT actions below return 200 unle
 | GET | `/projects/{project}/requalifications` | 200 | no body → dynamic JSON |
 | GET | `/healthz` | 200 | no body → dynamic JSON |
 
-Framework `/docs`, `/docs/oauth2-redirect`, `/redoc` and `/openapi.json` also require a bearer token (401 without one). They are not Reference UI. `/healthz` returns `{"status":"ok","specification_version":"1.0-CR2"}` with authentication. To view browser documentation, the browser must supply the Authorization header; no login/cookie flow is provided.
+Framework `/docs`, `/docs/oauth2-redirect`, `/redoc` and `/openapi.json` also require a bearer token (401 without one). They are not Reference UI. `/healthz` returns `{"status":"ok","specification_version":"0.41.5"}` with authentication. To view browser documentation, the browser must supply the Authorization header; no login/cookie flow is provided.

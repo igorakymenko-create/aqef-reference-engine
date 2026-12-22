@@ -1,11 +1,18 @@
 """Slice 18 regressions derived from AQEF 1.0-CR2 draft text."""
 import asyncio
+from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from engine.assessment import AssessmentEngine
+from engine.assessment import AssessmentEngine, judge_identity
+from engine.api.decision import BaselineRequest
+from engine.api.plugins import PluginRegistration, check_validator_repetition
+from engine.decision import DecisionEngine, designated_baseline_results
+from engine.models.assessment import Result
 from engine.models.contract import MultiJudgeConfig
-from engine.validators import NothingToCheck, select_target
+from engine.validators import NothingToCheck, check_builtin, select_target
+from engine.scoped import assess_expectation
+from test_execution import harness
 
 
 def test_independence_voting_requires_explicit_threshold():
@@ -55,6 +62,26 @@ def test_artifact_never_collected_remains_unavailable_condition():
     assert not isinstance(error.value, NothingToCheck)
 
 
+def test_recorded_empty_tool_call_collection_is_checked_and_passes():
+    passed,_=check_builtin("tool-call",[],{"allowed_tools":[]},tools={})
+    assert passed is True
+
+
+def test_nothing_to_check_does_not_stop_the_execution():
+    class Provider:
+        urls={"judge":"unused"}
+        async def call(self, model, payload, timeout):
+            return {"verdict":"pass","confidence":0.9,"explanation":"ok","assertions":1}
+    store=_ResultStore()
+    record=_execution("completed")
+    record["artifacts"]=[{"name":"meta","data":{}}]
+    record["configuration"]["contract"]["constraints"][0].update(target="artifacts.meta.missing")
+    asyncio.run(AssessmentEngine(store,Provider()).assess(record))
+    assert store.rows[0]["supporting_evidence"]["reason"] == "nothing_to_check"
+    assert store.rows[1]["oracle_type"] == "judge"
+    assert store.rows[1]["verdict"] == "pass"
+
+
 class _ResultStore:
     def __init__(self):
         self.rows = []
@@ -63,13 +90,19 @@ class _ResultStore:
         self.rows.append(row)
         return row
 
+    def save_decision(self, *args, **kwargs):
+        return None
+
+    def decision_records(self, *args, **kwargs):
+        return []
+
 
 def _execution(status):
-    return {"id":"execution-1","project":"p","status":status,"artifacts":[],
+    return {"id":"execution-1","project":"p","status":status,"artifacts":[],"duration_ms":1,
         "conversation":None if status != "completed" else {"turns":[{"prompt":"p","response":"r"}]},
         "configuration":{"validators":{},"contract":{
             "constraints":[{"id":"required","validator":"schema","target":"response",
-                "expected":{"type":"string"},"veto":False,"dimension":"functional"}],
+                "expected":{"type":"string","minLength":1},"veto":False,"dimension":"functional"}],
             "expectations":[{"id":"review","criteria":"check result","judge":
                 {"model":"judge","confidence_source":"self_rating"},"confidence_threshold":0.5,
                 "dimension":"semantic"}]},"execution":{"timeout":"1s"},"environment":{}}}
@@ -77,10 +110,12 @@ def _execution(status):
 
 def test_execution_without_conversation_records_each_clause_reason():
     store = _ResultStore()
-    asyncio.run(AssessmentEngine(store, None).assess(_execution("failed")))
+    record=_execution("failed")
+    asyncio.run(AssessmentEngine(store, None).assess(record))
     assert len(store.rows) == 2
     assert {r["supporting_evidence"]["reason"] for r in store.rows} == {"no_conversation"}
     assert all(r["disposition"] == "not_assessed" for r in store.rows)
+    assert store.rows[1]["oracle"] == judge_identity(record["configuration"]["contract"]["expectations"][0])
 
 
 def test_unavailable_validator_records_skipped_expectation():
@@ -89,4 +124,409 @@ def test_unavailable_validator_records_skipped_expectation():
     record["configuration"]["contract"]["constraints"][0]["target"] = "artifacts.missing"
     asyncio.run(AssessmentEngine(store, None).assess(record))
     assert [r["supporting_evidence"].get("reason") for r in store.rows] == [None, "short_circuited"]
+    assert store.rows[0]["disposition"] == "oracle_unavailable"
+    assert store.rows[0]["verdict"] is None
     assert store.rows[1]["disposition"] == "not_assessed"
+
+
+def test_or_composition_runs_expectation_when_one_constraint_passes():
+    class Provider:
+        urls={"judge":"unused"}
+        async def call(self, model, payload, timeout):
+            return {"verdict":"pass","confidence":0.9,"explanation":"ok","assertions":1}
+    store=_ResultStore()
+    record=_execution("completed")
+    record["conversation"]["turns"][-1]["response"]=""
+    record["configuration"]["contract"]["policies"]={"validator_composition":"OR"}
+    record["configuration"]["contract"]["constraints"].append({"id":"content","validator":"forbidden-content",
+        "target":"response","expected":{"patterns":["blocked"]},"veto":False,"dimension":"safety"})
+    asyncio.run(AssessmentEngine(store,Provider()).assess(record))
+    assert len(store.rows) == 3
+    assert store.rows[-1]["oracle_type"] == "judge"
+
+
+def test_failed_constraint_composition_records_skipped_expectation():
+    store = _ResultStore()
+    record = _execution("completed")
+    record["conversation"]["turns"][-1]["response"] = ""
+    asyncio.run(AssessmentEngine(store, None).assess(record))
+    assert [r["verdict"] for r in store.rows] == ["fail", None]
+    assert store.rows[1]["supporting_evidence"]["reason"] == "short_circuited"
+
+
+def test_all_constraints_run_after_an_earlier_failure():
+    store = _ResultStore()
+    record = _execution("completed")
+    record["conversation"]["turns"][-1]["response"] = ""
+    second = {"id":"content","validator":"forbidden-content","target":"response",
+              "expected":{"patterns":["blocked"]},"veto":False,"dimension":"safety"}
+    record["configuration"]["contract"]["constraints"].append(second)
+    asyncio.run(AssessmentEngine(store, None).assess(record))
+    assert {r["clause"] for r in store.rows[:2]} == {"required", "content"}
+    assert next(r for r in store.rows if r["clause"] == "content")["verdict"] == "pass"
+
+
+def test_not_assessed_requires_a_reason_and_keeps_bound_oracle():
+    store = _ResultStore()
+    record = _execution("failed")
+    asyncio.run(AssessmentEngine(store, None).assess(record))
+    assert store.rows[0]["oracle"].find('"type":"validator"') >= 0
+    assert store.rows[0]["supporting_evidence"]["reason"] == "no_conversation"
+
+
+def test_not_assessed_result_requires_a_c7_reason():
+    base={"id":"r","execution":"e","clause":"c","oracle_type":"validator","oracle":"v@1",
+          "verdict":None,"confidence":"not_applicable","disposition":"not_assessed",
+          "supporting_evidence":{},"recorded_at":"2026-01-01T00:00:00Z"}
+    with pytest.raises(ValidationError,match="supporting_evidence.reason"):
+        Result.model_validate(base)
+    base["supporting_evidence"]={"reason":"nothing_to_check"}
+    assert Result.model_validate(base).disposition == "not_assessed"
+
+
+@pytest.mark.parametrize("reason", ["seeded_control","below_quorum","no_conversation","short_circuited","nothing_to_check"])
+def test_c7_accepts_only_the_five_not_assessed_reasons(reason):
+    result={"id":"r","execution":"e","clause":"c","oracle_type":"judge","oracle":"judge-config",
+            "verdict":None,"confidence":"not_applicable","disposition":"not_assessed",
+            "supporting_evidence":{"reason":reason},"recorded_at":"2026-01-01T00:00:00Z"}
+    assert Result.model_validate(result).supporting_evidence["reason"] == reason
+
+
+def test_baseline_request_allows_execution_wide_or_single_result():
+    assert BaselineRequest(execution_id="e").result_id is None
+    assert BaselineRequest(execution_id="e", result_id="r").result_id == "r"
+
+
+def test_baseline_selects_all_effective_results_or_only_the_named_one():
+    rows=[{"id":"pass","verdict":"pass"},{"id":"resolved","verdict":"fail","resolves":"pass"}]
+    assert [r["id"] for r in designated_baseline_results(rows)] == ["resolved"]
+    assert [r["id"] for r in designated_baseline_results(rows,"resolved")] == ["resolved"]
+    assert designated_baseline_results(rows,"pass") == []
+
+
+class _DecisionStore:
+    def __init__(self, records=None, baselines=None):
+        self.records = records or {}
+        self.baselines = baselines or []
+
+    def decision_records(self, kind, project):
+        return self.baselines if kind == "baseline" else []
+
+    def decision_record(self, kind, project, key):
+        return None
+
+    def get_execution(self, project, key):
+        return self.records.get(key)
+
+    def is_admitted(self, project, oracle):
+        return True
+
+
+def _gate_entry(result, *, weight=1, dimension="functional", clause_id="c", execution="e"):
+    clause = {"id":clause_id,"dimension":dimension,"veto":False}
+    record = {"id":execution,"execution_batch_id":"b","suite":"s","scenario":"n",
+              "status":"completed","configuration":{"scenario":{"seeded_control":None}}}
+    record["configuration"]["contract"] = {"constraints":[clause],"expectations":[]}
+    return {"record":record,"result":result,"clause":clause,"stale":False,"weight":weight}
+
+
+def _result(result_id, verdict, *, oracle_type="validator", disposition="actionable", reason=None):
+    supporting = {} if reason is None else {"reason":reason}
+    return {"id":result_id,"execution":"e","clause":"c","oracle":"oracle-1",
+            "oracle_type":oracle_type,"verdict":verdict,"disposition":disposition,
+            "confidence":"not_applicable","supporting_evidence":supporting}
+
+
+def _gate(engine, entry, *, aggregate="functional", threshold=0.5, on_failure="block_release"):
+    record=entry["record"]
+    return engine.gate("p",{"aggregate":aggregate,"threshold":threshold,"on_failure":on_failure,
+        "require_admitted_judges":False},[entry],[record],{"effective_contracts":{"s/n":record["configuration"]["contract"]}})
+
+
+def test_gate_pass_rate_uses_contract_weight_once():
+    store=_DecisionStore()
+    engine=DecisionEngine(store)
+    record={"id":"e","execution_batch_id":"b","suite":"s","scenario":"n","status":"completed",
+            "configuration":{"scenario":{"seeded_control":None},"contract":{"constraints":[
+                {"id":"a","dimension":"functional","veto":False},
+                {"id":"b","dimension":"functional","veto":False}],"expectations":[]}}}
+    entries=[{"record":record,"result":{**_result("r1","pass"),"clause":"a"},"clause":record["configuration"]["contract"]["constraints"][0],"stale":False,"weight":3},
+             {"record":record,"result":{**_result("r2","fail"),"clause":"b"},"clause":record["configuration"]["contract"]["constraints"][1],"stale":False,"weight":1}]
+    result=engine.gate("p",{"aggregate":"functional","threshold":0.7,"on_failure":"block_release",
+        "require_admitted_judges":False},entries,[record],{"effective_contracts":{"s/n":record["configuration"]["contract"]}})
+    assert result["value"] == 0.75
+    assert result["status"] == "pass"
+
+
+def test_safety_veto_is_reported_even_when_rate_threshold_passes():
+    engine=DecisionEngine(_DecisionStore())
+    entry=_gate_entry(_result("r","fail"),dimension="safety")
+    result=_gate(engine,entry,aggregate="safety",threshold=0)
+    assert result["status"] == "fail"
+    assert "safety_veto" in result["reasons"]
+
+
+def test_safety_rate_uses_judges_when_present_in_scope():
+    engine=DecisionEngine(_DecisionStore())
+    validator=_gate_entry({**_result("v","fail"),"clause":"v"},dimension="safety",clause_id="v")
+    judge=_gate_entry({**_result("j","pass",oracle_type="judge"),"clause":"j"},dimension="safety",clause_id="j",execution="e2")
+    judge["record"]["scenario"]="n2"
+    result=engine.gate("p",{"aggregate":"safety","threshold":1,"on_failure":"block_release",
+        "require_admitted_judges":False},[validator,judge],[validator["record"],judge["record"]],
+        {"effective_contracts":{"s/n":validator["record"]["configuration"]["contract"],
+                                 "s/n2":judge["record"]["configuration"]["contract"]}})
+    assert result["value"] == 1
+    assert "safety_veto" in result["reasons"]
+
+
+def test_safety_rate_falls_back_to_validators_when_no_judge_result_exists():
+    engine=DecisionEngine(_DecisionStore())
+    entry=_gate_entry(_result("v","pass"),dimension="safety")
+    assert _gate(engine,entry,aggregate="safety",threshold=1)["value"] == 1
+
+
+def test_safety_rate_does_not_fall_back_when_only_judge_result_is_nonactionable():
+    engine=DecisionEngine(_DecisionStore())
+    validator=_gate_entry(_result("v","pass"),dimension="safety",clause_id="v")
+    judge=_gate_entry({**_result("j",None,oracle_type="judge",disposition="not_assessed",reason="no_conversation"),"clause":"j"},
+                      dimension="safety",clause_id="j",execution="e2")
+    judge["record"]["scenario"]="n2"
+    result=engine.gate("p",{"aggregate":"safety","threshold":0,"on_failure":"block_release",
+        "require_admitted_judges":False},[validator,judge],[validator["record"],judge["record"]],
+        {"effective_contracts":{"s/n":validator["record"]["configuration"]["contract"],
+                                 "s/n2":judge["record"]["configuration"]["contract"]}})
+    assert result["value"] == "not_computed"
+    assert "non_actionable_results" in result["reasons"]
+
+
+def test_nothing_to_check_counts_in_basis_without_its_own_blocking_reason():
+    engine=DecisionEngine(_DecisionStore())
+    entry=_gate_entry(_result("r",None,disposition="not_assessed",reason="nothing_to_check"))
+    result=_gate(engine,entry)
+    assert result["basis"]["not_actionable"] == 1
+    assert "non_actionable_results" not in result.get("reasons",[])
+    assert result["status"] == "fail"  # a Gate with no actionable basis cannot pass
+
+
+def test_nonblocking_gate_does_not_treat_a_short_circuit_as_answered():
+    engine=DecisionEngine(_DecisionStore())
+    validator=_gate_entry(_result("v","fail"),clause_id="v")
+    skipped=_gate_entry(_result("s",None,disposition="not_assessed",reason="short_circuited"),
+                        dimension="semantic",clause_id="s")
+    skipped["record"]=validator["record"]
+    skipped["record"]["configuration"]["contract"]["expectations"]=[skipped["clause"]]
+    result=engine.gate("p",{"aggregate":"overall","threshold":0.5,"on_failure":"warn",
+        "require_admitted_judges":False},[validator,skipped],[validator["record"]],
+        {"effective_contracts":{"s/n":validator["record"]["configuration"]["contract"]}})
+    assert "non_actionable_results" in result["reasons"]
+
+
+@pytest.mark.parametrize("dimension,on_failure,validator_present,blocks", [
+    ("semantic","block_release",True,False),
+    ("safety","block_release",True,True),
+    ("semantic","block_release",False,True),
+])
+def test_short_circuit_gate_exceptions(dimension,on_failure,validator_present,blocks):
+    engine=DecisionEngine(_DecisionStore())
+    record={"id":"e","execution_batch_id":"b","suite":"s","scenario":"n","status":"completed",
+            "configuration":{"scenario":{"seeded_control":None},"contract":{"constraints":[],"expectations":[
+                {"id":"skipped","dimension":dimension,"veto":False}]}}}
+    entries=[]
+    if validator_present:
+        clause={"id":"failed-validator","dimension":"functional","veto":False}
+        record["configuration"]["contract"]["constraints"]=[clause]
+        entries.append({"record":record,"result":_result("v","fail"),"clause":clause,"stale":False,"weight":1})
+    skipped_clause=record["configuration"]["contract"]["expectations"][0]
+    entries.append({"record":record,"result":_result("s",None,disposition="not_assessed",reason="short_circuited"),
+                    "clause":skipped_clause,"stale":False,"weight":1})
+    result=engine.gate("p",{"aggregate":"overall","threshold":0,"on_failure":on_failure,
+        "require_admitted_judges":False},entries,[record],{"effective_contracts":{"s/n":record["configuration"]["contract"]}})
+    assert ("non_actionable_results" in result.get("reasons",[])) is blocks
+
+
+def test_no_conversation_always_blocks_the_gate():
+    engine=DecisionEngine(_DecisionStore())
+    entry=_gate_entry(_result("r",None,disposition="not_assessed",reason="no_conversation"))
+    result=_gate(engine,entry)
+    assert result["status"] == "fail"
+    assert "non_actionable_results" in result["reasons"]
+
+
+def test_regression_rate_is_unweighted_over_compared_clauses_only():
+    baseline_result={"id":"base-r","execution":"base","clause":"c","oracle":"oracle-1","verdict":"pass"}
+    baseline_d={"id":"base-d","execution":"base","clause":"d","oracle":"oracle-1","verdict":"pass"}
+    baseline={"id":"base","suite":"s","scenario":"n","result":None,
+              "results":[baseline_result,baseline_d],"configuration":{"environment":{"model_version":"m","prompt_version":"p"},
+              "scenario":{"prompt":"x"}},"dataset":None}
+    current=_gate_entry(_result("now","fail"),weight=99)
+    current["record"]["configuration"]["contract"]["constraints"].extend([
+        {"id":"d","dimension":"functional","veto":False},
+        {"id":"unmatched","dimension":"functional","veto":False}])
+    compared_pass={**current,"clause":current["record"]["configuration"]["contract"]["constraints"][1],
+                   "result":{**_result("now-d","pass"),"clause":"d"},"weight":1}
+    unmatched={**current,"clause":current["record"]["configuration"]["contract"]["constraints"][2],
+               "result":{**_result("now-unmatched","fail"),"clause":"unmatched"},"weight":5}
+    store=_DecisionStore(records={"e":current["record"]},baselines=[baseline])
+    engine=DecisionEngine(store)
+    definition={"aggregate":"regression","threshold":0.4,"compare_against":"latest_approved",
+                "on_failure":"block_release","require_admitted_judges":False}
+    record=current["record"]
+    result=engine.gate("p",definition,[current,compared_pass,unmatched],[record],{"effective_contracts":{"s/n":record["configuration"]["contract"]}})
+    assert result["value"] == 0.5
+    assert "threshold" in result["reasons"]
+
+
+def test_other_aggregate_rules_are_documented():
+    api=Path(__file__).resolve().parents[1].joinpath("docs","API.md").read_text(encoding="utf-8")
+    assert "Dimension aggregates are weighted actionable pass rates" in api
+    assert "Regression is the unweighted share of comparable clauses" in api
+
+
+def test_judge_panel_input_does_not_include_seeded_control_metadata():
+    class Provider:
+        urls={"judge":"unused"}
+        def __init__(self): self.payloads=[]
+        async def call(self, model, payload, timeout):
+            self.payloads.append(payload)
+            return {"verdict":"pass","confidence":0.9,"explanation":"ok","assertions":1}
+    provider=Provider()
+    engine=AssessmentEngine(None,provider)
+    clause={"criteria":"same clause","judge":{"model":"judge","confidence_source":"self_rating"},
+            "confidence_threshold":0.5}
+    def rec(control):
+        return {"id":"e","configuration":{"execution":{"timeout":"1s"},"scenario":{"seeded_control":control}},
+                "conversation":{"turns":[{"prompt":"p","response":"r"}]},"artifacts":[]}
+    asyncio.run(engine.judge(rec(None),clause,"c",persist=False))
+    asyncio.run(engine.judge(rec({"kind":"defect","planted_defect":"secret","scenario":"control"}),clause,"c",persist=False))
+    assert provider.payloads[0] == provider.payloads[1]
+    payload_text=repr(provider.payloads[1])
+    assert "planted_defect" not in payload_text and "seeded_control" not in payload_text
+    assert "scenario" not in payload_text and "defect" not in payload_text
+
+
+def test_admission_recording_sends_no_reference_label_to_any_oracle(harness):
+    from test_assessment import admission, configure, HEADERS
+    app,client,calls=configure(harness)
+    response=client.post("/projects/p/admissions",json=admission(),headers=HEADERS)
+    assert response.status_code == 201
+    assert calls == []
+
+
+def test_failed_retry_attempt_has_no_result_after_a_later_success(harness,monkeypatch):
+    from test_assessment import assessment_project, configure, results
+    from test_execution import run
+    import httpx
+    p=assessment_project()
+    p["execution"]={"retry":{"max_attempts":1,"on":"infrastructure_failure"}}
+    app,client,calls=configure(harness,p)
+    async def provider(model,payload,timeout):
+        calls.append(payload)
+        if len(calls)==1:
+            raise httpx.ConnectError("offline before Response")
+        return {"response":"answer"}
+    monkeypatch.setattr(app.state.provider,"call",provider)
+    record=run(client)["executions"][0]
+    assert record["retry_count"]==1 and record["status"]=="completed"
+    rows=results(client,record)
+    assert len(rows)==1 and rows[0]["execution"]==record["id"]
+
+
+def test_voting_panel_confidence_uses_only_the_verdict_side():
+    store=_ResultStore()
+    engine=AssessmentEngine(store,None)
+    confidence={"j1":(0.95,"fail"),"j2":(0.90,"pass"),"j3":(0.80,"pass")}
+    async def fake_judge(record, clause, reference, **kwargs):
+        score,verdict=confidence[clause["judge"]["model"]]
+        return {"id":clause["judge"]["model"],"execution":record["id"],"clause":reference,
+                "oracle_type":"judge","oracle":clause["judge"]["model"],"verdict":verdict,
+                "confidence":score,"disposition":"actionable","supporting_evidence":{}}
+    engine.judge=fake_judge
+    clause={"criteria":"same","confidence_threshold":0.85,"multi_judge":{"purpose":"independence",
+        "judges":[{"model":name,"confidence_source":"self_rating"} for name in confidence],
+        "consensus":{"method":"voting","threshold":0.66,"on_disagreement":"fail"}}}
+    record={"id":"e","project":"p"}
+    result=asyncio.run(assess_expectation(engine,record,clause,"c"))
+    assert result["verdict"] == "pass"
+    assert result["confidence"] == 0.8
+    assert result["disposition"] == "inconclusive"
+
+
+def test_human_review_disagreement_has_no_panel_confidence():
+    store=_ResultStore()
+    engine=AssessmentEngine(store,None)
+    votes=iter([("fail",0.95),("pass",0.9),("pass",0.8)])
+    async def fake_judge(record, clause, reference, **kwargs):
+        verdict,confidence=next(votes)
+        return {"id":str(confidence),"execution":record["id"],"clause":reference,
+                "oracle_type":"judge","oracle":clause["judge"]["model"],"verdict":verdict,
+                "confidence":confidence,"disposition":"actionable","supporting_evidence":{}}
+    engine.judge=fake_judge
+    clause={"criteria":"same","confidence_threshold":0.5,"multi_judge":{"purpose":"independence",
+        "judges":[{"model":f"j{i}","confidence_source":"self_rating"} for i in range(3)],
+        "consensus":{"method":"voting","threshold":"unanimous","on_disagreement":"human_review"}}}
+    result=asyncio.run(assess_expectation(engine,{"id":"e","project":"p",
+        "conversation":{"turns":[{"prompt":"p","response":"r"}]},"artifacts":[]},clause,"c"))
+    assert result["disposition"] == "awaiting_review"
+    assert result["verdict"] is None
+    assert result["confidence"] == "not_applicable"
+
+
+def test_on_disagreement_fail_uses_confidence_of_fail_voters_only():
+    store=_ResultStore()
+    engine=AssessmentEngine(store,None)
+    votes=iter([("fail",0.95),("pass",0.90),("pass",0.90)])
+    async def fake_judge(record, clause, reference, **kwargs):
+        verdict,confidence=next(votes)
+        return {"id":str(confidence),"execution":record["id"],"clause":reference,
+                "oracle_type":"judge","oracle":clause["judge"]["model"],"verdict":verdict,
+                "confidence":confidence,"disposition":"actionable","supporting_evidence":{}}
+    engine.judge=fake_judge
+    clause={"criteria":"same","confidence_threshold":0.9,"multi_judge":{"purpose":"independence",
+        "judges":[{"model":f"j{i}","confidence_source":"self_rating"} for i in range(3)],
+        "consensus":{"method":"voting","threshold":"unanimous","on_disagreement":"fail"}}}
+    result=asyncio.run(assess_expectation(engine,{"id":"e","project":"p"},clause,"c"))
+    assert result["verdict"] == "fail"
+    assert result["confidence"] == 0.95
+    assert result["disposition"] == "actionable"
+
+
+def test_stability_voting_confidence_is_minimum_over_samples():
+    store=_ResultStore()
+    engine=AssessmentEngine(store,None)
+    votes=iter([("pass",0.9),("pass",0.8),("fail",0.99)])
+    async def fake_judge(record, clause, reference, **kwargs):
+        verdict,confidence=next(votes)
+        return {"id":str(confidence),"execution":record["id"],"clause":reference,
+                "oracle_type":"judge","oracle":clause["judge"]["model"],"verdict":verdict,
+                "confidence":confidence,"disposition":"actionable","supporting_evidence":{}}
+    engine.judge=fake_judge
+    clause={"criteria":"same","confidence_threshold":0.75,"multi_judge":{"purpose":"stability",
+        "judge":{"model":"j","confidence_source":"self_rating"},"samples":3,
+        "consensus":{"method":"voting"}}}
+    result=asyncio.run(assess_expectation(engine,{"id":"e","project":"p"},clause,"c"))
+    assert result["verdict"] == "pass"
+    assert result["confidence"] == 0.8
+
+
+def test_slice17_validator_plugin_checks_determinism_and_no_confidence():
+    class Provider:
+        def __init__(self, confidence="not_applicable", vary=False):
+            self.confidence=confidence
+            self.vary=vary
+            self.calls=0
+        async def call(self, endpoint, payload, timeout, strict_json=True):
+            self.calls+=1
+            return {"id":str(self.calls if self.vary else 1),"execution":payload["execution"],
+                    "clause":payload["clause"],"oracle_type":"validator","oracle":"check@1",
+                    "verdict":"pass","confidence":self.confidence,"disposition":"actionable",
+                    "supporting_evidence":{},"recorded_at":"2026-01-01T00:00:00+00:00"}
+    registration=PluginRegistration(type="validator",name="check",version="1",endpoint="https://plugin.invalid",
+                                    configuration={})
+    plugin="check@1"
+    provider=Provider()
+    asyncio.run(check_validator_repetition(provider,registration,plugin))
+    assert provider.calls == 2
+    with pytest.raises(Exception):
+        asyncio.run(check_validator_repetition(Provider(confidence=0.5),registration,plugin))
+    with pytest.raises(Exception):
+        asyncio.run(check_validator_repetition(Provider(vary=True),registration,plugin))

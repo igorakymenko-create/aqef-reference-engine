@@ -205,8 +205,8 @@
     ]
   },
   "slice_18": {
-    "ref": "1.0-CR2 (draft)",
-    "archive_sha256": "a912d64910ca92b9b4828b3bbe8a587903020223234c6325a1682d67fb4ed04d",
+    "ref": "1.0-CR2 (draft 2)",
+    "archive_sha256": "65344b36ce4b7326bc5f4439f3d6c1e88a21c839abff5513e5a97a9835d07df9",
     "files": [
       {
         "path": "part-iv-enterprise-architecture/volume-xi-reporting-analytics.md",
@@ -278,7 +278,7 @@
       },
       {
         "path": "appendices/appendix-c-rest-api-specification.md",
-        "sha256": "19ec3a2394c0d0d3f8245690239929cb848ff261d78d2d5338c4ea455681eb6d"
+        "sha256": "88637cc08f024c323c1903cd308ff986a104de67d49024c03909c6992f36792a"
       },
       {
         "path": "appendices/appendix-h-reference-examples.md",
@@ -302,7 +302,7 @@
       },
       {
         "path": "part-iii-testing-methodology/volume-viii-test-design.md",
-        "sha256": "ef424f8fefeb12452623dce90770a4b2e8f7c2d8fc1cd9a5f20627a914942e7e"
+        "sha256": "88ea87aa53082c3366e1fa298fe608e006f84f797abd52ecae9e8ebd466cb8ce"
       },
       {
         "path": "LICENSE",
@@ -310,7 +310,7 @@
       },
       {
         "path": "CHANGES-from-1.0-CR1.10.diff",
-        "sha256": "840db54d24ed1bb4d88349cff19babf8ec34d876c6cb110c8f367bcfba66e763"
+        "sha256": "1ab024761d98aba8dbd8abe8bdd4dbd06c972d9d0144d56e9b76bfbc43a183ad"
       },
       {
         "path": "front-matter/00-document-status.md",

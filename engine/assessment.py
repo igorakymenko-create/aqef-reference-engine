@@ -195,7 +195,16 @@ class AssessmentEngine:
             if result is None:
                 result = await self.assess_validator(record, clause, reference)
             outcomes.append((clause, result))
-        stopped = any(r["disposition"] == "oracle_unavailable" or (r["disposition"] == "actionable" and c["veto"] and r["verdict"] == "fail") for c, r in outcomes)
+        policy = (contract.get("policies") or {}).get("validator_composition", "AND")
+        checked = [(c, r) for c, r in outcomes
+                   if r.get("supporting_evidence", {}).get("reason") != "nothing_to_check"]
+        unavailable = any(r["disposition"] == "oracle_unavailable" for _, r in checked)
+        blocked = any(r["disposition"] == "not_assessed" for _, r in checked)
+        veto_failed = any(c["veto"] and r["disposition"] == "actionable" and r["verdict"] == "fail"
+                          for c, r in checked)
+        verdicts = [r["verdict"] == "pass" for _, r in checked if r["disposition"] == "actionable"]
+        composed = not verdicts or (any(verdicts) if policy == "OR" else all(verdicts))
+        stopped = unavailable or blocked or veto_failed or not composed
         if stopped:
             for index, clause in enumerate(contract["expectations"]):
                 if clause.get("judge"):
@@ -210,13 +219,7 @@ class AssessmentEngine:
                 skipped["disposition"]="not_assessed"
                 self.storage.append_result(record["project"],skipped)
             return
-        if any((r["disposition"] != "actionable" and r.get("supporting_evidence",{}).get("reason") != "nothing_to_check")
-               or (c["veto"] and r["verdict"] == "fail") for c, r in outcomes):
-            return
-        policy = (contract.get("policies") or {}).get("validator_composition", "AND")
-        passes = [r["verdict"] == "pass" for _, r in outcomes if r.get("supporting_evidence",{}).get("reason") != "nothing_to_check"]
-        passed = not passes or (any(passes) if policy == "OR" else all(passes))
-        if not passed:
+        if unavailable or blocked or veto_failed or not composed:
             return
         for index, clause in enumerate(contract["expectations"]):
             from engine.scoped import assess_expectation

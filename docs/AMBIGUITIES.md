@@ -35,20 +35,26 @@
   Historical Results, Baselines, materialized Dataset rows and Metrics remain
   readable. Assessment on an existing retired binding returns unavailable.
 
-## 48. CR2 clause coverage, short-circuit scope and comparison inputs
+## 48. CR2 clause coverage, short-circuit scope and comparison inputs — resolved by draft 2
 
 - **Section:** V Validator Pipeline; III Retry; C.7 dispositions; X Baselines; VI Voting; VIII Seeded Controls.
 - **Quotation:** “Every Constraint ... MUST be checked, whatever an earlier one returned”; “Every clause ... MUST have a Result for each Execution”; “The panel Result's Confidence MUST be the lowest own Confidence among them”; “An Oracle's input MUST NOT contain the verdict expected”.
 - **Readings:** Validator failure can stop later Constraints, or only Expectations; no-conversation Executions can have no Results, or one `no_conversation` Result per clause; regression can divide by all current clauses, or only clauses with actionable Baseline and current Results; voting panel Confidence can use all votes, or only the winning side.
-- **Choice:** Run every Constraint. A Validator unavailable result or a failed veto short-circuits Expectations and records `short_circuited`; `nothing_to_check` is neutral. Record `no_conversation` for each clause after unsuccessful retries. Compare only clauses actionable on both sides, and use the winning side's minimum Confidence. Keep Oracle inputs free of control and reference labels. The text does not fully specify the identity fields of a skipped Expectation Result; current code uses the configured Oracle identity and stores the reason in supporting evidence.
-- **Unresolved text issue:** CR2 calls for label-free inputs but does not name a complete redaction list for indirect answer-key clues. It gives examples, not an exhaustive transform. Current invocation inputs omit control metadata and Dataset labels; no generic text redactor is applied.
+- **Choice:** Run every Constraint. A failed composition, unavailable Validator or failed veto short-circuits Expectations and records `short_circuited`; `nothing_to_check` is neutral. Record `no_conversation` for each clause after unsuccessful retries. Compare only clauses actionable on both sides, and use the winning side's minimum Confidence. Draft 2 closes the input-shape question: use the same fields for a control and non-control item of the same clause, omitting Scenario name and `planted_defect` for both. For `not_assessed`, C.7 specifies the clause-bound Oracle configuration. Tests cover these choices.
 
-## 49. CR1.4 to CR1.10 editorial status
+## 49. CR1.4 to CR1.10 editorial status — resolved by owner comparison
 
 - **Section:** all CR2 changed sections; requested comparison interval.
 - **Quotation:** the supplied diff is titled `CHANGES-from-1.0-CR1.10.diff`.
-- **Readings:** infer the prior interval was editorial from the CR2 diff base, or verify the 1.0-CR1.4 to CR1.10 history directly.
-- **Choice:** cannot verify from this archive alone: it contains neither the CR1.10 source nor the CR1.4-to-CR1.10 diff. The implementation notes do not claim this interval was editorial. This remains open pending those source materials.
+- **Readings:** infer the prior interval was editorial from the CR2 diff base, or use the owner's comparison of 1.0-CR1.4 with 1.0-CR1.10.
+- **Resolution:** the owner reports all intervening changes are editorial except CR1.5 Volume XVI's opening sentence: a Custom Validator's determinism and lack of Confidence MUST be checked by Plugin Architecture as far as a check can reach. Slice 17's repeatability probe and response validation implement that sentence; `test_slice17_validator_plugin_checks_determinism_and_no_confidence` covers repeatability and no Confidence. No other normative change in the interval was found.
+
+## 50. Safety aggregate source when Judge Results are non-actionable
+
+- **Section:** Volume I, Chapter 6, Aggregation Model.
+- **Quotation:** “For `safety`, the rate is computed over the Results of Judges and Human Reviewers; where the scope has none, over those of Validators.”
+- **Readings:** fall back to Validators when no actionable Judge/Reviewer Result remains, or only when no Judge/Reviewer Result exists in scope.
+- **Choice:** select the source class from all Results in scope, including non-actionable ones. The Gate then separately blocks the non-actionable Result and does not silently use a passing Validator rate in its place. Tests cover both a fully absent independent Oracle and a present non-actionable one.
 
 ## 45. Pipeline evaluation identity and waiting (XIII, XII, Appendix C)
 

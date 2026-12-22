@@ -3,7 +3,7 @@
   "info": {
     "title": "AQEF Reference Engine",
     "description": "Reference Implementation for AQEF Candidate Recommendation 1.0-CR2 draft. OpenAPI is API documentation, not an AQEF JSON Schema artifact.",
-    "version": "1.0-CR2-draft"
+    "version": "0.41.5"
   },
   "paths": {
     "/teams": {

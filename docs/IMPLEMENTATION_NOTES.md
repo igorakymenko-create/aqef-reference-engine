@@ -1225,6 +1225,83 @@ Slice 1 ("Foundation and Definition") implements the foundational entities, gove
 
 ## Slice 18 — AQEF 1.0-CR2 draft
 
+### Slice 18.1 — draft 2 completion
+
+Archive SHA-256: `65344b36ce4b7326bc5f4439f3d6c1e88a21c839abff5513e5a97a9835d07df9`.
+Draft 2 replaces the first archive. It closes the answer-key input shape by requiring
+identical fields for control/non-control items of the same clause, and confirms the
+clause-bound Oracle identity for `not_assessed` Results.
+
+The owner's CR1.4-to-CR1.10 comparison says all changes were editorial except CR1.5's
+Volume XVI requirement to check Custom Validator determinism and absence of Confidence as
+far as checks can reach. Slice 17 already has the two-run registration probe and validates
+the returned Validator Result; Slice 18.1 adds a test for repeatability and rejection of
+Confidence. No earlier normative change was found.
+
+#### Normative requirement-to-code-and-test matrix
+
+| Section | Changed/added normative sentence | Code | Test |
+|---|---|---|---|
+| A.5 / V target | “Where the Evidence holds nothing at the target, the Result is `not_assessed`, never `pass`.” | `engine/validators.py`, `engine/assessment.py` | `test_collected_artifact_without_target_value_is_nothing_to_check`; `test_nothing_to_check_does_not_stop_the_execution` |
+| A.5 / V target | “Where the Artifact it reads was never collected, `oracle_unavailable`.” | `engine/validators.py`, `engine/assessment.py` | `test_artifact_never_collected_remains_unavailable_condition`; `test_unavailable_validator_records_skipped_expectation` |
+| A.6 / VI Confidence | “Agreement across Judges is not a source of a Judge's Confidence, and no other value is accepted.” | `engine/models/contract.py`, whole-configuration preflight | `test_removed_confidence_sources_are_rejected`; `test_single_agreement_and_unknown_composition_reject_preflight` |
+| A.7 / VI Voting | “Threshold is MUST when voting and purpose is independence; stability alone defaults to majority.” | `engine/models/contract.py` | `test_independence_voting_requires_explicit_threshold`; `test_stability_voting_keeps_majority_default` |
+| A.10 / I Ch.6 aggregate | “The aggregate MUST be the weighted pass rate of effective actionable Results in scope.” | `engine/decision.py` | `test_gate_pass_rate_uses_contract_weight_once`; `test_contract_weighted_business_impact` |
+| A.10 / I Ch.6 confidence | “Confidence ... MUST NOT discount the Result a second time.” | `engine/decision.py`, actionability is resolved before aggregation | `test_gate_pass_rate_uses_contract_weight_once`; `test_voting_panel_confidence_uses_only_the_verdict_side` |
+| A.10 / I Ch.6 safety | “A failed Validator Result for a Safety clause MUST fail the Gate, with `safety_veto`.” The rate uses Judge/Human Reviewer Results when present, otherwise Validators. | `engine/decision.py` | `test_safety_veto_is_reported_even_when_rate_threshold_passes`; `test_safety_rate_uses_judges_when_present_in_scope`; `test_safety_rate_falls_back_to_validators_when_no_judge_result_exists`; `test_safety_rate_does_not_fall_back_when_only_judge_result_is_nonactionable` |
+| A.10 / I Ch.6 other aggregates | “An implementation MUST document how it computes every other aggregate it offers.” | `docs/API.md` | `test_other_aggregate_rules_are_documented` |
+| A.11 / X Baselines | “A Baseline designates an Execution ... or one designated Result; absent `result_id`, it covers every effective Result at designation.” | `engine/api/decision.py`, `engine/decision.py` | `test_baseline_request_allows_execution_wide_or_single_result`; `test_baseline_selects_all_effective_results_or_only_the_named_one` |
+| A.12 / B.3 Gate reasons | “A failed GateResult MUST list every applicable reason.” | `engine/decision.py` | `test_safety_veto_is_reported_even_when_rate_threshold_passes`; `test_failed_collection_not_green_and_uncomputed_not_threshold_failure`; `test_short_circuit_gate_exceptions` |
+| A.12 / X regression threshold | “For regression, the highest share of regressed clauses that passes.” | `engine/decision.py` | `test_regression_rate_is_unweighted_over_compared_clauses_only` |
+| B.2 / A.6 | The Judge `confidence_source` enum contains only `self_rating` and `token_probability`. | `engine/models/contract.py` | `test_removed_confidence_sources_are_rejected` |
+| B.2 / A.7 | “Threshold is REQUIRED when purpose is independence; when purpose is stability and absent, it defaults to majority.” | `engine/models/contract.py` | `test_independence_voting_requires_explicit_threshold`; `test_stability_voting_keeps_majority_default` |
+| B.3 clause coverage | “Every clause of a Scenario's effective Contract MUST have a Result for each Execution.” | `engine/assessment.py` | `test_execution_without_conversation_records_each_clause_reason`; `test_failed_execution_never_assessed` |
+| B.3 validator order | “Every Constraint is checked, whatever another returned.” | `engine/assessment.py` | `test_all_constraints_run_after_an_earlier_failure` |
+| B.3 skipped Expectations | “An Expectation skipped by a short-circuit is `not_assessed` with reason `short_circuited`.” | `engine/assessment.py` | `test_failed_constraint_composition_records_skipped_expectation`; `test_unavailable_validator_records_skipped_expectation`; changed `test_composition_and_unavailable_short_circuit` |
+| B.3 no Conversation | “Every clause ... of an Execution that ended without a Conversation [gets] `no_conversation`.” | `engine/assessment.py` | `test_execution_without_conversation_records_each_clause_reason`; changed `test_failed_execution_never_assessed` |
+| B.3 empty target | “A Constraint whose target holds nothing in collected Evidence ... `nothing_to_check`, never `pass`.” | `engine/validators.py`, `engine/assessment.py` | `test_collected_artifact_without_target_value_is_nothing_to_check`; `test_nothing_to_check_counts_in_basis_without_its_own_blocking_reason` |
+| B.3 validator unavailable | “A Validator that cannot complete ... MUST produce `oracle_unavailable`, never `fail`.” | `engine/assessment.py` | `test_unavailable_validator_records_skipped_expectation` |
+| B.3 gate reasons | “A Gate ... MUST fail ... except a `not_assessed` one that Chapter 6 makes non-blocking.” | `engine/decision.py` | `test_nothing_to_check_counts_in_basis_without_its_own_blocking_reason`; `test_no_conversation_always_blocks_the_gate`; `test_short_circuit_gate_exceptions` |
+| C.3 Baselines | “Designate an Execution as Baseline, or, with `result_id`, one of its Results.” | `engine/api/decision.py` | `test_baseline_request_allows_execution_wide_or_single_result`; `test_baseline_selects_all_effective_results_or_only_the_named_one` |
+| C.7 `oracle` | For `not_assessed`, `oracle` names “the configuration the clause binds, which would have produced it.” | `engine/assessment.py`, `engine/scoped.py` | `test_not_assessed_requires_a_reason_and_keeps_bound_oracle` |
+| C.7 `not_assessed` | “`supporting_evidence` MUST carry a `reason`” from the five-value table. | `engine/models/assessment.py`, producers in `engine/assessment.py` and `engine/scoped.py` | `test_not_assessed_result_requires_a_c7_reason`; `test_c7_accepts_only_the_five_not_assessed_reasons`; `test_execution_without_conversation_records_each_clause_reason` |
+| C.7 Gate exception | A Gate MUST block non-actionable effective Results except the table's non-blocking `not_assessed` cases. | `engine/decision.py` | `test_nothing_to_check_counts_in_basis_without_its_own_blocking_reason`; `test_short_circuit_gate_exceptions`; `test_no_conversation_always_blocks_the_gate` |
+| I Ch.6 weighted rate | “The sum of weights of those that passed, divided by ... all actionable Results.” | `engine/decision.py` | `test_gate_pass_rate_uses_contract_weight_once` |
+| I Ch.6 non-actionable | An effective non-actionable Result “MUST [be] treat[ed] as blocking, and MUST record why.” | `engine/decision.py` | `test_no_conversation_always_blocks_the_gate`; `test_failed_collection_not_green_and_uncomputed_not_threshold_failure` |
+| I Ch.6 basis | Each non-blocking `not_assessed` Result “MUST be counted in the Aggregate Basis as not actionable.” | `engine/decision.py` | `test_nothing_to_check_counts_in_basis_without_its_own_blocking_reason`; `test_short_circuit_gate_exceptions` |
+| I Ch.6 short-circuit | A skipped Expectation MUST block when no blocking Gate in the same scope reads its Validator cause. | `engine/decision.py` | `test_nonblocking_gate_does_not_treat_a_short_circuit_as_answered`; `test_short_circuit_gate_exceptions` |
+| I Ch.6 Safety short-circuit | A skipped Expectation that counts toward safety “MUST block in every case.” | `engine/decision.py` | `test_short_circuit_gate_exceptions` |
+| III Retry | “A retried Execution ... MUST NOT be treated as if [a failed attempt] had [a genuine Response]”; if no attempt succeeds, every clause gets a `no_conversation` Result. | `engine/execution.py`, `engine/assessment.py` | `test_failed_retry_attempt_has_no_result_after_a_later_success`; changed `test_failed_execution_never_assessed` (two retries fail, then one Result per clause) |
+| V Execution Order | “Every Constraint ... MUST be checked, whatever an earlier one returned.” | `engine/assessment.py` | `test_all_constraints_run_after_an_earlier_failure` |
+| V short-circuit | The skipped Expectation “MUST say so” with a `short_circuited` Result. | `engine/assessment.py` | `test_failed_constraint_composition_records_skipped_expectation`; `test_or_composition_runs_expectation_when_one_constraint_passes` |
+| V target | An evidence record present but empty at target “MUST be `not_assessed` ... never `pass`.” | `engine/validators.py`, `engine/assessment.py` | `test_collected_artifact_without_target_value_is_nothing_to_check` |
+| V composition | `nothing_to_check` is excluded from composition; empty tool-call lists are still values. | `engine/assessment.py`, `engine/validators.py` | `test_nothing_to_check_does_not_stop_the_execution`; `test_recorded_empty_tool_call_collection_is_checked_and_passes` |
+| VI Voting | “A panel configured for independence MUST declare its threshold.” | `engine/models/contract.py` | `test_independence_voting_requires_explicit_threshold` |
+| VI Confidence | Agreement MUST remain distinct from a Judge's own Confidence. | `engine/models/contract.py`, `engine/scoped.py` | `test_removed_confidence_sources_are_rejected`; `test_voting_panel_confidence_uses_only_the_verdict_side` |
+| VI panel Confidence | “The panel Result's Confidence MUST be the lowest own Confidence” on its verdict side. | `engine/scoped.py` | `test_voting_panel_confidence_uses_only_the_verdict_side`; `test_on_disagreement_fail_uses_confidence_of_fail_voters_only`; `test_stability_voting_confidence_is_minimum_over_samples` |
+| VI Human Review | When disagreement routes to Human Review, the panel records no Confidence. | `engine/scoped.py` | `test_human_review_disagreement_has_no_panel_confidence` |
+| VIII Seeded Controls | An Oracle input MUST NOT contain expected verdict, control status/kind, Reference Set label or arbitration verdict. | `engine/assessment.py`, `engine/plugins.py`; admission API records supplied evidence without Oracle invocation | `test_judge_panel_input_does_not_include_seeded_control_metadata`; `test_admission_recording_sends_no_reference_label_to_any_oracle` |
+| VIII Seeded Controls | Control input MUST use the same fields as the same clause's non-control input; Scenario name and planted defect are omitted for both. | `engine/assessment.py`, `engine/scoped.py` | `test_judge_panel_input_does_not_include_seeded_control_metadata` |
+| X Regression | “The aggregate `regression` MUST be the share of compared clauses that regressed, each current Result counted once.” | `engine/decision.py` | `test_regression_rate_is_unweighted_over_compared_clauses_only` |
+| X Regression | No comparable clauses means no aggregate and `insufficient_basis`. | `engine/decision.py` | `test_regression_rate_is_unweighted_over_compared_clauses_only` |
+| XVI (CR1.5) Validator Plugins | Determinism and absence of Confidence MUST be checked as far as a check can reach; varying output MUST be rejected. | `engine/api/plugins.py`, `engine/plugins.py` | `test_slice17_validator_plugin_checks_determinism_and_no_confidence` |
+
+Two text statements add behavior without uppercase MUST: C.3 permits execution-wide Baselines when `result_id` is omitted; C.7 says `oracle` for `not_assessed` is the bound configuration. Both have the tests listed above.
+
+### Old tests changed for CR2
+
+| Test | Required sentence quoted in test | Change |
+|---|---|---|
+| `tests/test_assessment.py::test_composition_and_unavailable_short_circuit` | “Every Expectation the short-circuit skipped ... gets a Result with disposition `not_assessed` and reason `short_circuited`.” | Expects the additional Result and checks its reason. |
+| `tests/test_assessment.py::test_single_agreement_and_unknown_composition_reject_preflight` | “`self_rating` or `token_probability` ... no other value is accepted.” | Expects Project load to reject `agreement`, not later Execution preflight. |
+| `tests/test_assessment.py::test_failed_execution_never_assessed` | “every clause ... gets a Result ... `no_conversation`.” | Exercises two failed retries and expects one `no_conversation` Result per clause. |
+| `tests/test_decision.py::test_every_numeric_failure_reason_and_safety_veto` | “a failed Validator Result for a Safety clause MUST fail the Gate, with `safety_veto`.” | Expects the new reason instead of `threshold`. |
+| `tests/test_decision.py::test_failed_collection_not_green_and_uncomputed_not_threshold_failure` | “an Execution ended without a Conversation ... MUST treat that Result as blocking.” | Expects both `non_actionable_results` and `insufficient_basis`. |
+
+The Safety-source interpretation is recorded in ambiguity 50: fallback is based on whether any Judge/Human Reviewer Result exists in scope, including non-actionable Results.
+
+Final full-suite command: `python -m pytest -q` — **1019 passed, 0 failed, 1 warning** (Starlette deprecates `httpx` integration), 219.07 seconds. The archive and extracted draft are not tracked.
+
 ### Requirements changed before implementation
 
 | Section / changed sentence | Engine today | Required behavior | Coverage |

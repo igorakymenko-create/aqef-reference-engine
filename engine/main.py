@@ -87,7 +87,7 @@ def create_app(db_path: str = ":memory:") -> FastAPI:
 
     app = FastAPI(
         title="AQEF Reference Engine",
-        version="1.0-CR2-draft",
+        version="0.41.5",
         description="Reference Implementation for AQEF Candidate Recommendation 1.0-CR2 draft. OpenAPI is API documentation, not an AQEF JSON Schema artifact.",
         lifespan=lifespan,
     )
@@ -147,7 +147,7 @@ def create_app(db_path: str = ":memory:") -> FastAPI:
 
     @app.get("/healthz", tags=["System"])
     def health_check():
-        return {"status": "ok", "specification_version": "1.0-CR2"}
+        return {"status": "ok", "specification_version": "0.41.5"}
 
     return app
 

@@ -171,7 +171,7 @@ def select_target(record, path):
     else:
         parts = path.split(".")
         value = root
-    for part in parts:
+    for index, part in enumerate(parts):
         if isinstance(value, str):
             value = json.loads(value, parse_constant=reject_json_constant)
         if isinstance(value, list):
@@ -181,6 +181,8 @@ def select_target(record, path):
                 raise NothingToCheck(f"Target '{path}' holds nothing") from None
         else:
             if not isinstance(value, dict) or part not in value:
+                if index == 0 and not path.startswith("artifacts."):
+                    raise ValueError(f"Invalid evidence target '{path}'") from None
                 raise NothingToCheck(f"Target '{path}' holds nothing")
             value = value[part]
     return deepcopy(value)

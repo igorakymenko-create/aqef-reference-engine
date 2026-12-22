@@ -9,7 +9,7 @@ from pydantic import Field, StrictBool, StrictStr
 from engine.assessment import AssessmentEngine, result_base
 from engine.audit import mark_read_only
 from engine.auth import check_permission
-from engine.decision import DecisionEngine, effective, find_clause, govern, identifier, now, result_state
+from engine.decision import DecisionEngine, designated_baseline_results, effective, find_clause, govern, identifier, now, result_state
 from engine.models.base import AQEFBaseModel
 from engine.models.principal import PrincipalKind
 from engine.storage import StorageConflictError
@@ -213,8 +213,7 @@ def get_decision_router(storage, principal_dep, provider):
         record = storage.get_execution(project, request.execution_id)
         if record is None:
             raise HTTPException(404, "Execution not found")
-        results = [r for r in effective(storage.list_results(project, record["id"]))
-                   if request.result_id is None or r["id"] == request.result_id]
+        results = designated_baseline_results(storage.list_results(project, record["id"]), request.result_id)
         if (not results or any(r["disposition"] != "actionable" or invalidators(storage,project,r) for r in results)
                 or record["status"] != "completed"):
             raise HTTPException(409, "Baseline requires effective actionable Results of a completed Execution")

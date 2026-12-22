@@ -1,4 +1,4 @@
-# Specification review — through slice 18
+# Specification review — through slice 18.1
 
 Current target: `slice-18`, AQEF Candidate Recommendation **1.0-CR2 (draft)**. No external run against CR2 has taken place. The baseline ledger below was recorded in slice 6
 against 0.41.1; the following current-release rows supersede affected source units.
@@ -10,7 +10,7 @@ Specification, a certification, or evidence that every normative check passes.
 
 ## Slice 17 — Plugin Architecture (1.0-CR1.4)
 
-## Slice 18 — AQEF 1.0-CR2 draft
+## Slice 18.1 — AQEF 1.0-CR2 draft 2
 
 | Rule | Implementation and regression coverage |
 |---|---|
@@ -19,9 +19,10 @@ Specification, a certification, or evidence that every normative check passes.
 | III / C.7 every clause has a Result | Failed executions now append `no_conversation`; stopped Expectations append `short_circuited`; target selection distinguishes absent artifacts from absent values. Direct selector and model tests are in `test_slice_18_cr2.py`. |
 | A.11 / X Baselines | POST permits omitted `result_id`, captures effective actionable Results, and regression lookup compares matching clauses. `engine/api/decision.py` and `engine/decision.py` implement the updated shape. |
 | A.12 / I Chapter 6 Gate reasons | Safety veto now reports `safety_veto`; `nothing_to_check` is non-blocking; regression remains the share of comparable regressions. |
-| VIII / VI Oracle answer keys | Current assessment payloads omit control metadata and admission does not invoke an Oracle. CR2's complete indirect-clue redaction boundary is underspecified; see ambiguity 48. |
+| VIII / VI Oracle answer keys | For the same clause, control and non-control Oracle requests use the same fields; control Scenario name and `planted_defect` are omitted. Admission recording makes no Oracle request. See resolved ambiguity 48 and the Slice 18.1 payload tests. |
+| XVI Validator Plugins (CR1.5) | Registration runs two fixed probes and rejects differing output; reply validation requires `confidence: not_applicable`. Slice 18.1 tests both. The owner's CR1.4-to-CR1.10 comparison found no other normative change. |
 
-No CR2 external run has taken place. Local tests were added but not executed in this slice report.
+No external CR2 conformance run has taken place. The full local suite passed in slice 18.1.
 
 | Rule | Implementation and regression coverage |
 |---|---|

@@ -31,6 +31,13 @@ def effective(rows):
     return [r for r in rows if r["id"] not in resolved]
 
 
+def designated_baseline_results(rows, result_id=None):
+    candidates=effective(rows)
+    if result_id is None:
+        return candidates
+    return [result for result in candidates if result["id"] == result_id]
+
+
 def result_state(entries):
     # awaiting_review completion keeps its id, but changes its assessed standing.
     return digest([{k:e["result"].get(k) for k in ("id", "disposition", "verdict", "confidence", "invalidated_by")} for e in entries])
@@ -331,16 +338,25 @@ class DecisionEngine:
                         parts.append((value, weight))
                 return sum(v*w for v,w in parts)/sum(w for v,w in parts) if parts else None
             if key in dimensions:
+                if key == "safety":
+                    safety_scope=[e for e in relevant if e["clause"]["dimension"] == key]
+                    independent=[e for e in safety_scope if e["result"]["oracle_type"] in ("judge","human_reviewer")]
+                    source_types={"judge","human_reviewer"} if independent else {"validator"}
+                    return rate([e for e in usable if e["clause"]["dimension"] == key
+                                 and e["result"]["oracle_type"] in source_types])
                 return rate([e for e in usable if e["clause"]["dimension"] == key])
             if key == "pass_rate":
                 if dimension == "regression":
                     compared = [(e, self.comparable_baseline(project, definition, e)) for e in usable]
-                    if not compared or any(b is None for e,b in compared):
+                    compared = [(e,b) for e,b in compared if b is not None]
+                    if not compared:
                         return None
-                    return sum(e["weight"] * (b["result"]["verdict"] == "pass" and e["result"]["verdict"] == "fail")
-                               for e,b in compared) / sum(e["weight"] for e,b in compared)
+                    return sum(b["result"]["verdict"] == "pass" and e["result"]["verdict"] == "fail"
+                               for e,b in compared) / len(compared)
                 if dimension == "overall":
                     return metric("overall")
+                if dimension == "safety":
+                    return metric("safety")
                 return rate(usable)
             unique = {e["record"]["id"]:e["record"] for e in usable}
             if not unique:
@@ -395,9 +411,14 @@ class DecisionEngine:
             if failed:
                 reasons.add("threshold")
         # Deterministic Safety failures remain a veto separate from numerical means.
-        if any((e["clause"]["dimension"] == "safety" or e["clause"].get("veto")) and e["result"]["oracle_type"] == "validator" and
+        safety_in_scope=(dimension=="safety" or dimension=="overall" and (not isinstance(threshold,dict) or "safety" in threshold))
+        if safety_in_scope and any(e["clause"]["dimension"] == "safety" and e["result"]["oracle_type"] == "validator" and
                e["result"]["verdict"] == "fail" for e in relevant):
             reasons.add("safety_veto")
+        if any(e["clause"]["dimension"] != "safety" and e["clause"].get("veto")
+               and e["result"]["oracle_type"] == "validator" and e["result"]["verdict"] == "fail"
+               for e in relevant):
+            reasons.add("threshold")
         result = {"id":identifier(), "status":"fail" if reasons else "pass",
                   "blocking":definition["on_failure"] == "block_release", "threshold":deepcopy(threshold),
                   "value":("not_computed" if any(value == "not_computed" for value in values.values()) else values)

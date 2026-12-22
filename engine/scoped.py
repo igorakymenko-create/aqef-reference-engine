@@ -93,7 +93,7 @@ def blocked_by(store, record, oracle, clause):
 def blocked_result(store, record, clause, reference, kind, oracle, persist=True):
     blocked=blocked_by(store,record,oracle,clause)
     if not blocked:return None
-    result=result_base(record,reference,kind,oracle,{"blocked_by":[{"control_id":c["id"],"scenario":c["scenario"],
+    result=result_base(record,reference,kind,oracle,{"reason":"seeded_control","blocked_by":[{"control_id":c["id"],"scenario":c["scenario"],
         "defect_class":c["defect_class"],"kind":c["kind"],"execution_batch_id":c["execution_batch_id"]} for c in blocked]})
     result["disposition"]="not_assessed"
     return store.append_result(record["project"],result) if persist else result
@@ -248,7 +248,9 @@ async def assess_expectation(engine, record, clause, reference, resolves=None, e
     result=result_base(record,reference,"judge",panel_identity(clause),support)
     result["panel"]={"configured":count,"counted":len(voters)}
     disagreement=False
-    if eligible<quorum:result["disposition"]="not_assessed"
+    if eligible<quorum:
+        result["disposition"]="not_assessed"
+        support["reason"]="below_quorum"
     elif len(voters)<eligible:pass  # unavailable member, no implicit vote
     else:
         passes=sum(r["verdict"]=="pass" for r in voters)

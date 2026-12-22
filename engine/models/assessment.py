@@ -33,6 +33,10 @@ class Result(AQEFBaseModel):
         if self.verdict is None:
             if self.disposition not in ("awaiting_review", "oracle_unavailable", "not_assessed") or self.confidence != "not_applicable":
                 raise ValueError("No-verdict Result requires unavailable/pending disposition and inapplicable Confidence")
+            if self.disposition == "not_assessed" and self.supporting_evidence.get("reason") not in {
+                "seeded_control", "below_quorum", "no_conversation", "short_circuited", "nothing_to_check"
+            }:
+                raise ValueError("not_assessed Result requires a valid supporting_evidence.reason")
         else:
             if self.disposition not in ("actionable", "inconclusive"):
                 raise ValueError("Verdict requires actionable or inconclusive disposition")
