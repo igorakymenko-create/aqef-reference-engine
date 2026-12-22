@@ -1413,3 +1413,12 @@ Documentation, one Report metric definition string, and one test. Written by Ant
 - `engine/decision.py` and `tests/test_slice_18_6.py`: changed only the `safety.pass_rate` Report metric `definition` string to match `docs/API.md` (`Contract-weighted actionable Judge/Human Reviewer rate when any such Result exists in scope; otherwise Validator rate`), leaving the other three dimensions unchanged. `test_report_pass_rate_definitions` failed on `safety.pass_rate` before the change (`1 failed, 1 warning`) and passes after.
 - Full suite command `python -m pytest -q`: **1046 passed, 0 failed, 1 warning** (Starlette/httpx deprecation), in 216.61 seconds.
 
+### Slice 18.7
+
+Documentation-only corrections following external review of `slice-18.6`. No engine code or tests changed. Written by Antigravity (Gemini Helium, High).
+
+- `docs/API.md`: restored explicit mean/sum-over-distinct-Executions definitions for `latency_ms`, `total_tokens`, and `cost`, added a worked example with two `usage` Artifacts on one Execution and none on another, and tightened "Evaluate Gates for a batch" against `engine/decision.py` (`min_basis` on Gate `basis` and ThresholdMap `metric_basis`, ThresholdMap top-level `not_computed`, Baseline selection order, `safety_veto` scope, and non-Safety `veto: true` Validator failure).
+- `docs/PLUGINS.md`: added subsection "Validator Plugin checks and limits" after "Registry and lifecycle", stating what the engine enforces at registration (determinism probe and `confidence == "not_applicable"`, both HTTP 422) and at every assessment (`confidence == "not_applicable"`, else `oracle_unavailable` with no verdict and no numeric Confidence), alongside what is not enforced (one-input probe does not prove general determinism, probe not repeated at assessment, remote services can still use clocks, randomness, or the network).
+- `docs/CONFORMANCE-STATEMENT.md`: updated version labels from `slice-18.6` to `slice-18.7` and added a row in "Implementation-defined choices and locations" summarizing and linking to the Validator Plugin checks and limits subsection.
+- Full suite command `python -m pytest -q`: **1046 passed, 0 failed, 1 warning** (Starlette/httpx deprecation), in 220.44 seconds.
+

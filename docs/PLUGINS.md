@@ -27,6 +27,24 @@ match, irrespective of object key order. The registry reports only the number
 of runs and the match on that probe. A Validator is responsible for returning
 the same Result on equal input throughout use.
 
+### Validator Plugin checks and limits
+
+- **Enforced at registration, determinism:** the engine calls the service twice
+  with the fixed probe input and refuses the registration with HTTP 422 if the
+  two canonical JSON outputs differ.
+- **Enforced at registration, no Confidence:** each probe reply is validated as
+  a Validator Result; a reply whose `confidence` is anything other than
+  `"not_applicable"` (or that fails any other Result check, HTTP call, or
+  timeout) is rejected and the registration is refused with HTTP 422.
+- **Enforced at every assessment, no Confidence:** a Validator Plugin reply
+  whose `confidence` is anything other than `"not_applicable"` is rejected, and
+  the recorded Result is `oracle_unavailable` with no verdict (`verdict: null`)
+  and no numeric Confidence (`confidence: "not_applicable"`).
+- **Not enforced:** two equal outputs on one fixed input do not prove
+  determinism on other inputs, and the engine does not repeat the
+  determinism check at assessment. A remote service can still read a clock, a
+  random source, or the network; the engine cannot prevent it.
+
 ## Validator and Judge protocol
 
 For a Constraint, use `validator: plugin:name@version` and declare `dimension`

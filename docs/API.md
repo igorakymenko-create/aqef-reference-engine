@@ -693,21 +693,37 @@ ThresholdMaps select named dimensions (`functional`, `semantic`, `operational`,
   - `safety`: the Safety rate by the rule described above, choosing Judge and Human Reviewer Results over Validator Results across all in-scope Safety Results and reading usable Results in that selected class; `not_computed` if that class has no usable Results or an expected clause or Scenario Result is missing.
   - `overall`: the same as the key `overall`, reading usable Results across the selected dimension leaves (or all four dimensions if none is named); `not_computed` if no dimension has a computed rate or an expected clause or Scenario Result is missing.
   - `regression`: the share of compared clauses that went from `pass` to `fail`, reading each usable Result together with the latest matching non-invalidated Baseline Result for the same Suite, Scenario, clause, and Oracle chosen by `compare_against` (a Snapshot's Baselines, a Baseline ID or name, or `latest_approved`); `not_computed` if `compare_against` is absent, no usable Result has a comparable Baseline Result, or an expected clause or Scenario Result is missing.
-- `latency_ms` reads recorded `Execution.duration_ms` once per distinct Execution with a usable Result; if none is in scope, or an expected clause or Scenario Result is missing, it is `not_computed`.
-- `total_tokens` reads `data.total_tokens` in each `usage` Artifact for those Executions and averages the recorded values per distinct Execution; no recorded value, a recorded usage Artifact without that key, or an expected missing clause or Scenario Result makes it `not_computed`. An Execution with no usage Artifact has no value and remains in the distinct-Execution denominator.
-- `cost` reads `data.cost` in each `usage` Artifact for those Executions and averages the recorded values per distinct Execution; no recorded value, a recorded usage Artifact without that key, or an expected missing clause or Scenario Result makes it `not_computed`. An Execution with no usage Artifact has no value and remains in the distinct-Execution denominator.
+- `latency_ms`: the arithmetic mean of `Execution.duration_ms` over the distinct Executions that have at least one usable Result (the sum of their `duration_ms` values divided by the count of those distinct Executions); if none is in scope, or an expected clause or Scenario Result is missing, it is `not_computed`.
+- `total_tokens`: the sum of `data.total_tokens` over all `usage` Artifacts (`name` equal to `"usage"` with an object `data`) of those distinct Executions, divided by the count of those distinct Executions, including any Execution that recorded no `usage` Artifact. If no `usage` Artifact is recorded, any recorded `usage` Artifact omits `total_tokens` or holds `null`, no distinct Execution has a usable Result, or an expected clause or Scenario Result is missing, it is `not_computed`.
+- `cost`: the sum of `data.cost` over all `usage` Artifacts (`name` equal to `"usage"` with an object `data`) of those distinct Executions, divided by the count of those distinct Executions, including any Execution that recorded no `usage` Artifact. If no `usage` Artifact is recorded, any recorded `usage` Artifact omits `cost` or holds `null`, no distinct Execution has a usable Result, or an expected clause or Scenario Result is missing, it is `not_computed`.
+
+Resource metric example: two distinct Executions have usable Results (denominator `2`).
+Execution A has two `usage` Artifacts: `{"total_tokens": 100, "cost": 0.01}` and
+`{"total_tokens": 150, "cost": 0.02}`. Execution B has no `usage` Artifact. Then
+`total_tokens` is `(100 + 150) / 2 = 125.0` and `cost` is `(0.01 + 0.02) / 2 = 0.015`.
+If Execution A instead had a `usage` Artifact missing `cost` (or with `cost: null`),
+`cost` would be `not_computed`.
 
 Scalar resource bounds (`latency_ms`, `total_tokens`, `cost`) and scalar `regression`
 bounds are maxima (fail when value > bound); other scalar bounds are minima (fail when
 value < bound). Regression is the unweighted share of comparable clauses that changed from
-pass to fail; clauses without actionable current and Baseline Results are excluded. No
+pass to fail; clauses without actionable current and Baseline Results are excluded, and
+when multiple matching Baselines exist the last matching one in storage order is used
+(if that Result is invalidated, no comparison is produced). No
 comparable clause is `not_computed` with `insufficient_basis`. Explicit bounds use
 `{"min":0.9,"max":1}` (at least one of `min` or `max` required; fails when value < `min`
 or value > `max`). For overall, a map can combine dimensions at declared weights:
 `{"functional":{"min":0,"weight":9},"semantic":{"min":0,"weight":1},"overall":0.9}`.
 Weight must be positive and used with an overall bound; without overall, map entries
-are independent sub-thresholds. ThresholdMap responses also provide metric_basis per
-sub-metric so their individual denominators remain visible. Unsupported aggregates/metrics/bounds return 422.
+are independent sub-thresholds. ThresholdMap responses also provide `metric_basis` per
+sub-metric so their individual denominators remain visible; when any sub-metric is
+`not_computed`, the Gate's top-level `value` is `"not_computed"`. When `min_basis` is
+declared, both the Gate `basis` and each ThresholdMap `metric_basis` must meet every
+supplied `results`/`scenarios` minimum, or `insufficient_basis` is added (setting
+`basis.min_basis_met` to `false`). A failed Safety Validator in scope (on a `safety`
+Gate, or on an `overall` Gate with a scalar threshold or a `"safety"` leaf) adds
+`safety_veto`; a failed non-Safety Validator with `veto: true` in scope adds
+`threshold`. Unsupported aggregates/metrics/bounds return 422.
 Missing/uncomputed evidence is insufficient_basis, not an invented numerical failure.
 
 Each evaluation captures an immutable Snapshot. GET `/snapshots` and `/snapshots/{id}`
