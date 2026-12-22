@@ -1370,6 +1370,33 @@ it reported 14 pre-existing unused imports/locals in `auth.py`, `decision.py`,
 `api/governance.py` and `api/scoped.py`. The full command `python -m pytest -q`
 completed with **1040 passed, 0 failed, 1 warning** (Starlette/httpx deprecation),
 in 232.17 seconds.
+
+### Slice 18.5 — one Safety rate everywhere
+
+`engine/decision.py::dimension_rate` now chooses the Safety source class from all
+Results in scope, including non-actionable Results, then computes the weighted rate
+from actionable usable Results in that class. Safety Gate, each dimension in scalar
+or ThresholdMap `overall`, and Report pass-rate metrics call this function. Report
+`result_ids` are exactly the Results used by that function. A present Judge/Human
+Reviewer class with no actionable Results yields `not_computed`, with no fallback to
+Validators.
+
+Five new cases in `tests/test_slice_18_5.py` cover scalar overall, ThresholdMap
+overall, Report value and Result IDs, and non-actionable Judge and Human Reviewer
+bases. Each was run against the old code first: scalar overall and the map's overall
+leaf returned 0.75 instead of 0.5; Report Safety returned 0.75 and included Validator
+Results. All five pass after the shared function change. Existing
+`test_other_aggregate_rules_are_documented` now checks the updated API wording.
+
+Current documentation corrections: API.md now defines overall dimension inclusion,
+default and explicit weights, omitted uncomputed dimensions, the Safety basis, a
+worked numerical example, resource metric records/missing-value behavior, and Report
+Result ID traceability. PROVIDERS.md now describes fixed-evidence-filtered Judge input,
+removes the obsolete `agreement` wire/preflight statements, and limits forced-fail
+Confidence to fail voters. CONFORMANCE-STATEMENT.md now makes the same Confidence
+distinction. Historical Slice 3/CR1 notes and the conformance ledger's source-version
+quotations remain unchanged. Full command `python -m pytest -q`: **1045 passed, 0
+failed, 1 warning** (Starlette/httpx deprecation), 221.31 seconds.
 | VIII: “An Oracle's input MUST NOT contain the verdict expected ... control status/kind ... Reference Set label, or arbitration's verdict.” | Seeded-control Oracle inputs can include contextual control metadata. | Strip answer-key fields before every Oracle call, including admission paths. | `engine/scoped.py`, `engine/assessment.py`; Slice 18 no-leak tests |
 | VI: “a Judge being admitted never receives an item's label.” | Admission recording is manual; no scoring invocation. | Preserve label-free input if/when admission invokes an Oracle; record the current API boundary. | `engine/api/assessment.py`; Slice 18 admission tests |
 | C.7 / B.3: “Every clause ... MUST have a Result for each Execution.” | Results may be absent after validator short circuit or no Conversation. | Ensure complete record coverage and expose new reasons in API schemas. | assessment and API/OpenAPI; Slice 18 route tests |

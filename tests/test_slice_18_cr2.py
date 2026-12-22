@@ -604,7 +604,7 @@ def test_regression_with_no_comparable_clause_is_insufficient_basis():
 
 def test_other_aggregate_rules_are_documented():
     api=Path(__file__).resolve().parents[1].joinpath("docs","API.md").read_text(encoding="utf-8")
-    assert "Dimension aggregates are weighted actionable pass rates" in api
+    assert "Dimension aggregates use the source-Contract weight of each actionable Result once" in api
     assert "Regression is the unweighted share of comparable clauses" in api
 
 

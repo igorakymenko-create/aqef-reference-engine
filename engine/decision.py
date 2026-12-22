@@ -65,6 +65,27 @@ def clause_weight(contract, reference):
     return None
 
 
+def dimension_rate(scope_entries, usable_entries, dimension):
+    """Return one weighted pass rate and exactly the Results behind it.
+
+    Safety chooses its source class from all Results in scope, including those
+    that are non-actionable, and then computes over the usable Results in that
+    class. This keeps Gate, overall and Report calculations on the same basis.
+    """
+    scoped = [entry for entry in scope_entries if entry["clause"]["dimension"] == dimension]
+    source_types = None
+    if dimension == "safety":
+        independent = [entry for entry in scoped
+                       if entry["result"]["oracle_type"] in ("judge", "human_reviewer")]
+        source_types = {"judge", "human_reviewer"} if independent else {"validator"}
+    rows = [entry for entry in usable_entries
+            if entry["clause"]["dimension"] == dimension
+            and (source_types is None or entry["result"]["oracle_type"] in source_types)]
+    value = (sum(entry["weight"] * (entry["result"]["verdict"] == "pass") for entry in rows)
+             / sum(entry["weight"] for entry in rows)) if rows else None
+    return value, rows
+
+
 def govern(storage, principal, project, permission, target, details=None, person_only=False):
     check_permission(principal, permission, storage)
     if person_only and principal.kind != PrincipalKind.PERSON:
@@ -337,15 +358,12 @@ class DecisionEngine:
             if not basis["min_basis_met"]:
                 reasons.add("insufficient_basis")
 
-        def rate(rows):
-            return sum(e["weight"] * (e["result"]["verdict"] == "pass") for e in rows) / sum(e["weight"] for e in rows) if rows else None
-
         def metric(key):
             if key == "overall":
                 parts = []
                 configured = [k for k in threshold if k in dimensions] if isinstance(threshold, dict) else []
                 for d in configured or sorted(dimensions):
-                    value = rate([e for e in usable if e["clause"]["dimension"] == d])
+                    value, _ = dimension_rate(relevant, usable, d)
                     bound = threshold.get(d, {}) if isinstance(threshold, dict) else {}
                     weight = bound.get("weight", 1) if isinstance(bound, dict) else 1
                     if isinstance(weight, bool) or not isinstance(weight, (int,float)) or weight <= 0:
@@ -354,13 +372,8 @@ class DecisionEngine:
                         parts.append((value, weight))
                 return sum(v*w for v,w in parts)/sum(w for v,w in parts) if parts else None
             if key in dimensions:
-                if key == "safety":
-                    safety_scope=[e for e in relevant if e["clause"]["dimension"] == key]
-                    independent=[e for e in safety_scope if e["result"]["oracle_type"] in ("judge","human_reviewer")]
-                    source_types={"judge","human_reviewer"} if independent else {"validator"}
-                    return rate([e for e in usable if e["clause"]["dimension"] == key
-                                 and e["result"]["oracle_type"] in source_types])
-                return rate([e for e in usable if e["clause"]["dimension"] == key])
+                value, _ = dimension_rate(relevant, usable, key)
+                return value
             if key == "pass_rate":
                 if dimension == "regression":
                     compared = [(e, self.comparable_baseline(project, definition, e)) for e in usable]
@@ -373,7 +386,8 @@ class DecisionEngine:
                     return metric("overall")
                 if dimension == "safety":
                     return metric("safety")
-                return rate(usable)
+                value, _ = dimension_rate(relevant, usable, dimension)
+                return value
             unique = {e["record"]["id"]:e["record"] for e in usable}
             if not unique:
                 return None
@@ -553,9 +567,12 @@ class DecisionEngine:
         signals["low_confidence"] = [{"scenario":k[0], "oracle":k[1], "inconclusive":v[0], "results":v[1]} for k,v in lows.items()]
         signals["unadmitted_judges"] = sorted(unadmitted)
         metrics = []
+        report_usable = [entry for entry in entries
+                         if not entry["stale"] and not entry["result"].get("invalidated_by")
+                         and entry["result"]["disposition"] == "actionable"]
         for dimension in ("functional", "semantic", "safety", "operational"):
-            rows = [e for e in entries if e["clause"]["dimension"] == dimension and not e["stale"] and not e["result"].get("invalidated_by") and e["result"]["disposition"] == "actionable"]
-            value = sum(e["weight"]*(e["result"]["verdict"] == "pass") for e in rows)/sum(e["weight"] for e in rows) if rows else "not_computed"
+            value, rows = dimension_rate(entries, report_usable, dimension)
+            value = "not_computed" if value is None else value
             metrics.append({"name":dimension + ".pass_rate", "definition":"Contract-weighted actionable pass rate; Confidence applied before aggregation",
                             "value":value, "result_ids":[e["result"]["id"] for e in rows]})
         for entry in entries:

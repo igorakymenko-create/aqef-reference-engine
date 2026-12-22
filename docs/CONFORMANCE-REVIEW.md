@@ -1106,3 +1106,16 @@ admission makes no Oracle request, and no reference Oracle invocation path exist
 Results; tests cover both panel purposes and both reasons. `python -m pyflakes engine`
 found no undefined names; its 14 unused-import/local findings are outside this slice's
 changes. The full suite passed: 1040 passed, 1 existing Starlette/httpx deprecation warning.
+
+### Slice 18.5 review additions
+
+Safety selection is shared by dimension Gates, scalar/ThresholdMap `overall`, and
+Report dimension metrics. Source selection sees all Results, including non-actionable
+Judge/Human Reviewer Results; the rate and its `result_ids` then use only current,
+non-invalidated actionable Results from that selected class. The five Suite regressions
+in `tests/test_slice_18_5.py` cover scalar `overall`, ThresholdMap `overall`, Report
+value/traceability, and non-actionable Judge and Human Reviewer cases. API.md documents
+the overall formula, dimension/weight selection, resource metrics and missing-value
+behavior. PROVIDERS.md and the Consensus/Confidence row correct forced-fail Confidence
+and remove obsolete agreement-source behavior. Historical source ledger quotations
+remain as recorded.

@@ -651,15 +651,36 @@ When an Execution ends without a Conversation, each clause receives `no_conversa
 except a Boundary Validator whose Artifacts contain a valid attempt or Tripwire touch:
 that Boundary Result is assessed and fails.
 
-Dimension aggregates are weighted actionable pass rates: the sum of the source-Contract
-weights of passing Results divided by the weights of all actionable Results. Confidence
-decides actionability before this calculation and does not discount again. For safety,
-the rate reads Judge and Human Reviewer Results when present, otherwise Validator Results;
-a failed Validator Result for a Safety clause still fails the Gate with `safety_veto`.
-Scalar threshold is the minimum rate that passes. overall scalar averages dimension means. ThresholdMaps select named
-dimensions, pass_rate, latency_ms, total_tokens or cost; resource values are per-Execution
-means with maximum numeric bounds. Other numeric bounds are minima (regression bounds
-are maxima). Regression is the unweighted share of comparable clauses that changed from
+Dimension aggregates use the source-Contract weight of each actionable Result once;
+Confidence decides actionability before aggregation and does not discount again. Safety
+uses Judge and Human Reviewer Results if any such Result exists in the scope, including
+non-actionable Results. It falls back to Validator Results only when no Judge or Human
+Reviewer Result exists at all. If the selected source has no actionable Results, its
+rate is `not_computed`; passing Validators cannot fill that Safety rate. A failed Safety
+Validator still fails a Gate with `safety_veto`.
+
+`overall` averages the computed rates for `functional`, `semantic`, `safety`, and
+`operational`; dimensions with no computed rate are omitted, and the remaining rates
+have equal weight by default. In a ThresholdMap, if one or more dimension leaves are
+present, `overall` combines just those dimension rates; a dimension leaf's `weight`
+defaults to 1 and applies only to this combination. Without dimension leaves, it uses
+all computed dimensions equally. Example: functional has two passes (rate 1.0), while
+Safety has two passing Validator Results and two Judge Results (one pass, one fail).
+Because Safety has Judge Results, its rate is 1/2 = 0.5; the Validators do not enter
+that rate. With no other computed dimensions, `overall` is 0.5. If functional is also
+computed at 1.0, the default `overall` is (1.0 + 0.5) / 2 = 0.75. A
+`{"functional":1.0,"safety":0.5,"overall":0.75}` ThresholdMap reports those
+three rates side by side.
+
+ThresholdMaps select named dimensions, `overall`, `pass_rate`, `latency_ms`,
+`total_tokens` or `cost`; resource values are per-Execution means with maximum numeric
+bounds:
+
+- `latency_ms` reads recorded `Execution.duration_ms` once per distinct Execution with a usable Result; if none is in scope, it is `not_computed`.
+- `total_tokens` reads `data.total_tokens` in each `usage` Artifact for those Executions and averages the recorded values per distinct Execution; no recorded value, or a recorded usage Artifact without that key, makes it `not_computed`. An Execution with no usage Artifact has no value and remains in the distinct-Execution denominator.
+- `cost` reads `data.cost` in each `usage` Artifact for those Executions and averages the recorded values per distinct Execution; no recorded value, or a recorded usage Artifact without that key, makes it `not_computed`. An Execution with no usage Artifact has no value and remains in the distinct-Execution denominator.
+
+Other numeric bounds are minima (regression bounds are maxima). Regression is the unweighted share of comparable clauses that changed from
 pass to fail; clauses without actionable current and Baseline Results are excluded. No
 comparable clause is `not_computed` with `insufficient_basis`. Explicit bounds use `{"min":0.9,"max":1}`. For overall, a map can combine
 dimensions at declared weights:
@@ -696,7 +717,7 @@ Response 201:
   "metrics":[
     {"name":"functional.pass_rate","definition":"Contract-weighted actionable pass rate; Confidence applied before aggregation","value":1,"result_ids":["result-1"]},
     {"name":"semantic.pass_rate","definition":"Contract-weighted actionable pass rate; Confidence applied before aggregation","value":"not_computed","result_ids":[]},
-    {"name":"safety.pass_rate","definition":"Contract-weighted actionable pass rate; Confidence applied before aggregation","value":"not_computed","result_ids":[]},
+    {"name":"safety.pass_rate","definition":"Contract-weighted actionable Judge/Human Reviewer rate when any such Result exists in scope; otherwise Validator rate","value":"not_computed","result_ids":[]},
     {"name":"operational.pass_rate","definition":"Contract-weighted actionable pass rate; Confidence applied before aggregation","value":"not_computed","result_ids":[]}
   ],
   "signals":{"retries":[],"low_confidence":[],"multi_judge":[],"unenforced_boundaries":[],"boundary_attempts":[],"unadmitted_judges":[]}
@@ -710,6 +731,11 @@ Admission state changed. Overrides are copied at generation;
 an old Report never changes after a later override/resolution. Signals expose per-Scenario
 retries, per-Scenario/Oracle inconclusive/total counts and every unadmitted Judge even
 where a Gate does not require Admission. Panel/control reporting is described above.
+Each metric's `result_ids` is exactly the set of Results used in its value; for
+`safety.pass_rate`, it lists actionable, current Judge/Human Reviewer Results when any
+Judge/Human Reviewer Result exists in scope, otherwise the actionable current Validator
+Results. A selected source with no actionable Results yields `not_computed` and an empty
+`result_ids` list.
 Baseline comparison Metrics also include exact current/Baseline Result IDs and potential
 prompt/model/dataset drift causes; these are correlations, not fabricated diagnoses.
 Provider Artifacts named boundary_attempt (one object) or boundary_attempts (list), with

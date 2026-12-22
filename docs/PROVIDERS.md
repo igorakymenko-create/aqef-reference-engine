@@ -183,19 +183,21 @@ settings, redirects or custom authentication headers are added. All request fiel
   "confidence_source": "self_rating",
   "evidence": {
     "conversation": {"turns":[{"prompt":"What is 2+2?","response":"4"}]},
-    "artifacts": [{"name":"latency_ms","data":12.5,"turn":1,"attempt":1}]
+    "artifacts": []
   }
 }
 ```
 
-Criteria is the exact Contract clause text. Evidence is the entire frozen Conversation
-and Artifacts list, in the same format the execution resources return. No subject call
-is made during assessment. `confidence_source` is `self_rating` or `token_probability`.
+Criteria is the exact Contract clause text. Evidence contains the frozen Conversation
+and subject-action Artifacts, in the same record format as execution resources. Engine
+measurements such as `latency_ms` and `usage`, plus Artifact `turn` metadata, are
+omitted from Oracle inputs so they cannot disclose whether the item used Fixed Evidence.
+They remain in Execution history and stored Result evidence. No subject call is made
+during assessment. `confidence_source` is `self_rating` or `token_probability`.
 For self_rating the provider must obtain the Judge's own explicit Confidence in the
 verdict; for token_probability it must return the model's probability for that verdict.
 Both are returned in the same numeric `confidence` field. The engine does not reinterpret
-Confidence as importance, a quality score or a panel vote count. Single Judge with
-`agreement` is rejected for Single Judge at execution preflight; panel handling is below.
+Confidence as importance, a quality score or a panel vote count.
 
 ## Judge response
 
@@ -268,12 +270,13 @@ members are nested evidence, not additional quality-aggregate contributions.
 
 Voting uses actual counted verdicts and ceil(fraction*count); majority is strictly more
 than half. Its Confidence is the minimum own Confidence among winner voters. A forced
-fail on disagreement uses minimum member Confidence. confidence_weighted_mean combines
+fail on disagreement uses the minimum own Confidence among members that voted `fail`.
+confidence_weighted_mean combines
 Boolean pass scores using member Confidence as weights, retains mean own Confidence,
 and reports weighted_pass_score and agreement separately. min_agreement is optional;
 absent means no extra agreement minimum. Agreement is never substituted for a member's
-own Confidence. A member configured confidence_source agreement is asked for self_rating
-on the wire; its configured identity is retained and panel agreement is a separate signal.
+own Confidence. Only `self_rating` and `token_probability` are accepted as a member's
+configured confidence_source.
 
 An unavailable member contributes no vote. When eligible membership meets quorum but
 a member is unavailable, the panel is oracle_unavailable. A Seeded Control exclusion

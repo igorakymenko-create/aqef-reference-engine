@@ -1,6 +1,6 @@
 # AQEF Conformance Statement
 
-Updated 2026-12-22 for **AQEF Reference Engine, slice-18.4**, Python 3.12 / FastAPI /
+Updated 2026-12-22 for **AQEF Reference Engine, slice-18.5**, Python 3.12 / FastAPI /
 SQLite, one self-hosted application process. Specification target:
 **AQEF Candidate Recommendation 1.0-CR2 (draft 3)**. No external run against 1.0-CR2
 has taken place yet. The upstream revision history records no
@@ -15,7 +15,7 @@ full B.2/B.3 validation on every configuration change, implemented in slice 11.
 ```yaml
 aqef_conformance:
   specification_version: "1.0-CR2"
-  implementation: "AQEF Reference Engine slice-18.4"
+  implementation: "AQEF Reference Engine slice-18.5"
   capabilities:
     - human_review
     - multi_judge
@@ -90,7 +90,7 @@ applicable MUST. No additional capability is claimed.
 | Durations and bounds (III, A.9; VI) | Positive decimal ms/s/m/h and positive ISO day/time durations; defaults 30s subject-collection budget, no retries, one worker. Each Judge call gets a fresh execution.timeout budget (default 30s), after conversation collection completes; assessment is outside the Volume III Execution deadline. `max_attempts` counts retries after initial subject call. | PROVIDERS, API, ambiguities 7/11/16/33 |
 | Subject/Judge adapters (BRIEF §4, VI) | One HTTP POST per call; exact model identifier mapped once at startup using `AQEF_PROVIDER_URLS`. No implicit credentials, endpoint suffixes or hidden criteria. Closed Judge verdict/confidence/explanation/assertions response. | [PROVIDERS](PROVIDERS.md), examples of mapping and both wire formats |
 | Validator inputs/expected (V, A.5) | Evidence target paths; documented schema/pattern/sequence/latency/cost forms. Parameterless Custom Validator expected is `null` or `{}`; all other forms rejected at load naming clause. | API built-in formats and registration; ambiguities 12/14/19 (owner O-1/O-2) |
-| Consensus/Confidence (VI, A.7) | Voting majority/unanimous/ceil fraction; weighted Boolean pass mean; mean/min own Confidence as documented, agreement separate; full quorum default. Preserve returned member verdicts on unavailable recovery. | PROVIDERS panel section, API panel section, ambiguity 25 |
+| Consensus/Confidence (VI, A.7) | Voting majority/unanimous/ceil fraction; winner-voter minimum own Confidence (or minimum among fail voters when disagreement is forced to fail); confidence_weighted_mean retains mean own Confidence; agreement separate; full quorum default. Preserve returned member verdicts on unavailable recovery. | PROVIDERS panel section, API panel section, ambiguity 25 |
 | Human routing (VI, A.5) | Direct Human and unresolved consensus pending; Single inconclusive explicitly reviewable. Default 24h routing timeout; block/escalate without fabricated verdict. Designated Role and captured-Confidence policy enforced. | API Human sections, ambiguity 26 |
 | Controls/prior/requalification (VIII, A.1/A.4/A.9) | One batch/Scenario entry with per-Oracle detail; confirmation precedes inference; unknown prior is not_established; strict fresh-control qualification. Missing Oracle verdict leaves control outcome invalid, interpretation 27. | API control sections; ambiguities 27–29; review includes limits |
 | Authentication/authorization (C.4, XII) | Bearer token to stored Person/Service Account. Bootstrap Person uses AQEF_ADMIN_TOKEN or admin-token. Runtime and system/docs routes authenticate; ordinary actions check atomic permissions. No Project/Suite Team bindings; every Principal scope is every Project. Bootstrap administrative Role enumerates atomic Permissions; neither the Role name nor an admin Permission is a wildcard (former G1). | API authentication and operation inventory; review G1 |
