@@ -1,6 +1,6 @@
-# Specification review — through slice 18.2
+# Specification review — through slice 18.3
 
-Current target: `slice-18.2`, AQEF Candidate Recommendation **1.0-CR2 (draft 3)**. No external run against CR2 has taken place. The baseline ledger below was recorded in slice 6
+Current target: `slice-18.3`, AQEF Candidate Recommendation **1.0-CR2 (draft 3)**. No external run against CR2 has taken place. The baseline ledger below was recorded in slice 6
 against 0.41.1; the following current-release rows supersede affected source units.
 Baseline source links are pinned to that historical version, not shifted line numbers
 in the refreshed local kit. The current scope is listed in the
@@ -25,6 +25,16 @@ Specification, a certification, or evidence that every normative check passes.
 | XVI Validator Plugins (CR1.5) | Registration runs two fixed probes and rejects differing output; reply validation requires `confidence: not_applicable`. Slice 18.1 tests both. The owner's CR1.4-to-CR1.10 comparison found no other normative change. |
 
 No external CR2 conformance run has taken place. Slice 18.2's whole-suite result is recorded in `IMPLEMENTATION_NOTES.md`.
+
+## Slice 18.3 — AQEF 1.0-CR2 draft 3 corrections
+
+The cause for a skipped Expectation is answered by any applicable blocking Gate that
+reads it, even when the Gate evaluating that Expectation is advisory. An `overall`
+ThresholdMap with no dimension key reads all dimensions. Tool-call argument rules with
+no recorded calls produce `nothing_to_check`; `allowed_tools` alone still passes over
+an empty collection. The mixed `allowed_tools` plus nonempty `arguments` case is
+resolved in ambiguity 51. Suite-level integration tests cover both corrections.
+No external run against CR2 has taken place.
 
 | Rule | Implementation and regression coverage |
 |---|---|

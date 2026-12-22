@@ -104,6 +104,10 @@ class AssessmentEngine:
                 raise ValueError("Boundary target must be artifacts.boundary_attempts or artifacts.*")
             target = (deepcopy(boundary_attempts(record["artifacts"])) if name == "boundary"
                       else select_target(record, clause["target"]))
+            if (name == "tool-call" and isinstance(target, list) and not target
+                    and isinstance(clause.get("expected"), dict)
+                    and clause["expected"].get("arguments")):
+                raise NothingToCheck("No recorded call has arguments to check")
             supporting["target_evidence"] = target
             if name == "tool-call":
                 tool_config = record["configuration"]["environment"].get("tool_configuration") or {}

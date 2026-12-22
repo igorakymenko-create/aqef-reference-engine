@@ -286,16 +286,16 @@ class DecisionEngine:
                             if gate.get("on_failure") != "block_release":
                                 continue
                             gate_aggregate = gate.get("aggregate")
-                            threshold_dimensions = (set(gate.get("threshold", {}))
-                                                    if isinstance(gate.get("threshold"), dict) else None)
+                            threshold_dimensions = (set(gate.get("threshold", {})) & dimensions
+                                                    if isinstance(gate.get("threshold"), dict) else set())
                             if any((gate_aggregate == "overall" and
-                                    (threshold_dimensions is None or
+                                    (not threshold_dimensions or
                                      cause["clause"]["dimension"] in threshold_dimensions)) or
                                    (gate_aggregate == cause["clause"]["dimension"])
                                    for cause in causes):
                                 has_validator_failure = True
                                 break
-                        if (entry["clause"]["dimension"]=="safety" or not (definition["on_failure"]=="block_release" and has_validator_failure)):
+                        if entry["clause"]["dimension"] == "safety" or not has_validator_failure:
                             reasons.add("non_actionable_results")
                     elif reason != "nothing_to_check":
                         reasons.add("non_actionable_results")

@@ -1,6 +1,6 @@
 # AQEF Conformance Statement
 
-Updated 2026-12-22 for **AQEF Reference Engine, slice-18.2**, Python 3.12 / FastAPI /
+Updated 2026-12-22 for **AQEF Reference Engine, slice-18.3**, Python 3.12 / FastAPI /
 SQLite, one self-hosted application process. Specification target:
 **AQEF Candidate Recommendation 1.0-CR2 (draft 3)**. No external run against 1.0-CR2
 has taken place yet. The upstream revision history records no
@@ -15,7 +15,7 @@ full B.2/B.3 validation on every configuration change, implemented in slice 11.
 ```yaml
 aqef_conformance:
   specification_version: "1.0-CR2"
-  implementation: "AQEF Reference Engine slice-18.2"
+  implementation: "AQEF Reference Engine slice-18.3"
   capabilities:
     - human_review
     - multi_judge

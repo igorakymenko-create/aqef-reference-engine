@@ -83,6 +83,11 @@ pagination and envelope. The harness records `tool_call`, `tool_result` and
 ID in `signals.boundary_attempts`. Their `signals.unenforced_boundaries` lists
 the names of all scoped Environments declaring `enforced: false`.
 
+For a `tool-call` Constraint with a nonempty `expected.arguments` map, an empty
+whole-call collection has no arguments to check and produces `not_assessed` with
+`nothing_to_check`. A Constraint with only `allowed_tools` checks the empty list and
+passes. If both keys are supplied, the argument check determines the empty-list result.
+
 ## Slice 14 — Dataset versions
 
 `POST /projects/{project}/datasets` and

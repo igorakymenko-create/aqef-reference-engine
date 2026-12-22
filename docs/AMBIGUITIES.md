@@ -58,6 +58,12 @@
 
 - **Resolution:** Draft 3's Aggregation Model confirms this reading: fall back to Validators only when the scope has no Judge or Human Reviewer Results. Closed.
 
+## 51. Empty whole-call collection with argument rules (V, Nothing to check)
+
+- **Quotation:** “A recorded empty collection is a value” and “where the rule is about the arguments of a call and there is no call, nothing is at the target.”
+- **Readings:** An empty whole-call list always passes `allowed_tools`, including when the same Constraint also supplies `arguments`; or a nonempty `arguments` rule has no call arguments to inspect and the Result is `not_assessed` even if `allowed_tools` alone would pass.
+- **Choice:** Use `not_assessed` with reason `nothing_to_check` whenever `expected.arguments` is nonempty and the whole-call list is empty. `allowed_tools` by itself passes over an empty list. An empty `arguments` map contains no argument check, so it does not change the `allowed_tools` result. The integrated empty-call test covers all three forms.
+
 ## 45. Pipeline evaluation identity and waiting (XIII, XII, Appendix C)
 
 - Volume XIII says “The override that counts is the one recorded against this

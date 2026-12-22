@@ -82,10 +82,17 @@ def test_suite_records_absent_tool_call_as_nothing_to_check_but_empty_call_list_
                    id="all-calls", dimension="functional"),
         constraint("tool-call", "conversation.tool_calls[name=refund]", {"arguments":{"amount":{"type":"number"}}},
                    id="refund-arguments", dimension="semantic"),
+        constraint("tool-call", "conversation.tool_calls", {"arguments":{"amount":{"type":"number"}}},
+                   id="any-call-arguments", dimension="operational"),
+        constraint("tool-call", "conversation.tool_calls", {"allowed_tools":["refund"],
+                   "arguments":{"amount":{"type":"number"}}},
+                   id="combined-call-rule", dimension="safety"),
     ], expectations=[])
     p["quality_gates"] = [
         {"name":"functional","aggregate":"functional","threshold":1,"on_failure":"block_release"},
         {"name":"semantic","aggregate":"semantic","threshold":1,"on_failure":"block_release"},
+        {"name":"operational","aggregate":"operational","threshold":1,"on_failure":"block_release"},
+        {"name":"safety","aggregate":"safety","threshold":1,"on_failure":"block_release"},
     ]
     app, client, _ = configure(harness,p)
     async def provider(model,payload,timeout):
@@ -94,12 +101,15 @@ def test_suite_records_absent_tool_call_as_nothing_to_check_but_empty_call_list_
     record = run(client)["executions"][0]
     evaluated = client.post("/projects/p/gates/check",json={"execution_batch_id":record["execution_batch_id"]},
                             headers={"Authorization":"Bearer admin-token"})
-    assert evaluated.status_code == 200 and set(evaluated.json()["gates"]) == {"functional","semantic"}
+    assert evaluated.status_code == 200 and set(evaluated.json()["gates"]) == {"functional","semantic","operational","safety"}
     rows = results(client,record)
     by_clause = {r["clause"]:r for r in rows}
     assert (by_clause["all-calls"]["disposition"],by_clause["all-calls"]["verdict"]) == ("actionable","pass")
     assert (by_clause["refund-arguments"]["disposition"],by_clause["refund-arguments"]["verdict"],
             by_clause["refund-arguments"]["supporting_evidence"]["reason"]) == ("not_assessed",None,"nothing_to_check")
+    for clause_id in ("any-call-arguments","combined-call-rule"):
+        assert (by_clause[clause_id]["disposition"],by_clause[clause_id]["verdict"],
+                by_clause[clause_id]["supporting_evidence"]["reason"]) == ("not_assessed",None,"nothing_to_check")
 
 
 def test_failed_suite_execution_still_assesses_boundary_evidence(harness,monkeypatch):
@@ -369,6 +379,44 @@ def test_separate_gates_answer_skipped_expectation_only_when_blocking_gate_reads
             assert functional["value"] == pytest.approx(2/3)
         else:
             assert functional["value"] == "not_computed"
+
+
+@pytest.mark.parametrize("cause_aggregate,cause_threshold", [
+    ("functional",0.6), ("overall",{"pass_rate":0.6}),
+])
+def test_advisory_semantic_gate_accepts_cause_answered_by_blocking_gate(harness,monkeypatch,
+                                                                        cause_aggregate,cause_threshold):
+    from test_assessment import assessment_project, constraint, expectation
+    from test_execution import configure, run
+    from test_decision import check
+    p = assessment_project(
+        [constraint("schema","response",{"type":"string","minLength":4},id="shape",dimension="functional")],
+        expectations=[expectation(id="review",dimension="semantic")])
+    p["suites"][0]["scenarios"] = [
+        {"name":f"s{i}","prompt":{"template":label},"variables":{}}
+        for i,label in enumerate(("good one","good two","bad one"))]
+    p["quality_gates"] = [
+        {"name":"cause","aggregate":cause_aggregate,"threshold":cause_threshold,"on_failure":"block_release"},
+        {"name":"semantic","aggregate":"semantic","threshold":0.5,"on_failure":"warn"},
+    ]
+    app,client,_ = configure(harness,p)
+    app.state.provider.urls["judge-v1"] = "http://judge.local/invoke"
+    async def provider(model,payload,timeout):
+        if model == "subject-v1":
+            return {"response":"bad" if payload["prompt"] == "bad one" else "valid"}
+        return {"verdict":"pass","confidence":0.9,"explanation":"ok","assertions":1}
+    monkeypatch.setattr(app.state.provider,"call",provider)
+    batch = run(client)
+    evaluation = check(client,batch["execution_batch_id"])
+    cause = evaluation["gates"]["cause"]
+    semantic = evaluation["gates"]["semantic"]
+    assert cause["blocking"] is True and cause["status"] == "pass"
+    if cause_aggregate == "functional":
+        assert cause["value"] == pytest.approx(2/3)
+    assert semantic["blocking"] is False and semantic["status"] == "pass"
+    assert semantic["value"] == 1.0
+    assert semantic["basis"]["not_actionable"] == 1
+    assert "non_actionable_results" not in semantic.get("reasons",[])
 
 
 class _DecisionStore:

@@ -1326,7 +1326,18 @@ Draft 3 source hashes replace draft 2 in `SPECIFICATION-SOURCES.json`; the archi
 temporary extraction are not tracked. The prior `slice-18` and `slice-18.1` records and
 external-run history remain unchanged.
 
-Final full-suite command: `python -m pytest -q` — **1030 passed, 0 failed, 1 warning** (Starlette deprecates `httpx` integration), 216.09 seconds. Draft 3 archive and extraction are not tracked.
+### Slice 18.3 — two remaining corrections (draft 3 unchanged)
+
+| Correction | Implementation | End-to-end coverage |
+|---|---|---|
+| An advisory Gate must accept a skipped Expectation when a different blocking Gate in the same scope reads its cause. An `overall` ThresholdMap with no dimension keys reads all dimensions. | `engine/decision.py` now bases the non-actionable exception solely on whether any applicable blocking Gate reads the Validator cause. For `overall`, an empty intersection between ThresholdMap keys and dimensions means the Gate reads all dimensions. | `test_advisory_semantic_gate_accepts_cause_answered_by_blocking_gate` loads and executes three Scenarios with separate blocking and advisory Gates. It covers functional and overall `pass_rate` ThresholdMap causes; both assert the advisory Gate passes with value `1.0` and one non-actionable Result in its basis. Both parametrizations fail with the 18.2 condition. |
+| A nonempty argument rule over an empty whole-call list is `nothing_to_check`; `allowed_tools` alone still passes. | `engine/assessment.py` produces `NothingToCheck` when there are no calls and `expected.arguments` is nonempty. If both keys are present, the argument rule governs the empty-list result. | `test_suite_records_absent_tool_call_as_nothing_to_check_but_empty_call_list_passes` loads the configuration, runs the Suite and evaluates four separate dimension Gates. It checks allowed-tools-only, argument-only, named-call argument, and combined rules. The test fails with the 18.2 behavior. |
+
+Ambiguity 51 records the mixed `allowed_tools` and nonempty `arguments` choice. The
+focused Slice 18 file has **57 passing cases**. The full-suite result below includes
+both Slice 18.3 corrections.
+
+Final full-suite command for Slice 18.3: `python -m pytest -q` — **1032 passed, 0 failed, 1 warning** (Starlette deprecates `httpx` integration), 215.36 seconds. Draft 3 archive and extraction are not tracked.
 
 ### Requirements changed before implementation
 
