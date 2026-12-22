@@ -1422,3 +1422,12 @@ Documentation-only corrections following external review of `slice-18.6`. No eng
 - `docs/CONFORMANCE-STATEMENT.md`: updated version labels from `slice-18.6` to `slice-18.7` and added a row in "Implementation-defined choices and locations" summarizing and linking to the Validator Plugin checks and limits subsection.
 - Full suite command `python -m pytest -q`: **1046 passed, 0 failed, 1 warning** (Starlette/httpx deprecation), in 220.44 seconds.
 
+### Slice 18.8
+
+Documentation-only update after the published AQEF 1.0-CR2 release and owner-reported Conformance Tests run. No engine code or tests changed. Written by Antigravity (Gemini Helium, High).
+
+- `docs/CONFORMANCE-STATEMENT.md`: updated version labels to `slice-18.8` (noting it differs from tested `slice-18.7` in documents only), changed target to published 1.0-CR2 (2026-12-22, tag `v1.0-CR2`), removed statements that no external 1.0-CR2 run had taken place, updated capability comments to reference run `r261222101829` (including GitHub Actions run `51130652098`), put the 1.0-CR2 run first in "Owner-reported external evidence" (234 PASS, 0 FAIL, 0 NOT_RUN, 9 NOT_APPLICABLE; reviewer-decided tests by OpenAI GPT-6 and Google Gemini; attestation linked), kept earlier runs as history, and updated the local suite count from 975 to 1046.
+- `README.md`: updated opening link to `v1.0-CR2`, updated "How it was built" to reflect both agents (Google Gemini in October 2026 and slices 18.6–18.8; OpenAI Codex for the rest) and slices `slice-1` to `slice-18.8`, updated "Conformance" with every claimed capability, the owner-reported 1.0-CR2 run, one short sentence for earlier runs, and the note that the owner ran the tests (not a third-party certification); added one-line entries for slices 14.1 through 18.8 under "Completed Slices".
+- `docs/CI-GITHUB.md`: updated the example Action pin from `@slice-16` to `@slice-18.7`.
+- Full suite command `python -m pytest -q`: **1046 passed, 0 failed, 1 warning** (Starlette/httpx deprecation), in 221.33 seconds.
+

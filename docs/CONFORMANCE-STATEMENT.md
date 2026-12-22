@@ -1,9 +1,10 @@
 # AQEF Conformance Statement
 
-Updated 2026-12-22 for **AQEF Reference Engine, slice-18.7**, Python 3.12 / FastAPI /
-SQLite, one self-hosted application process. Specification target:
-**AQEF Candidate Recommendation 1.0-CR2 (draft 3)**. No external run against 1.0-CR2
-has taken place yet. The upstream revision history records no
+Updated 2026-12-22 for **AQEF Reference Engine, slice-18.8**, Python 3.12 / FastAPI /
+SQLite, one self-hosted application process. This release differs from the tested
+`slice-18.7` in documents only. Specification target:
+**AQEF Candidate Recommendation 1.0-CR2** (published 2026-12-22, tag `v1.0-CR2`).
+The upstream revision history records no
 new implementation requirements in 1.0-CR1.1 or 1.0-CR1.2. Exact
 retrieved paths and source blob IDs are in [SPECIFICATION-SOURCES.json](SPECIFICATION-SOURCES.json).
 Published 0.41.2 adopted O-1/O-2; 0.41.3 added Gate reasons/coverage and pre-run SHOULDs.
@@ -15,21 +16,21 @@ full B.2/B.3 validation on every configuration change, implemented in slice 11.
 ```yaml
 aqef_conformance:
   specification_version: "1.0-CR2"
-  implementation: "AQEF Reference Engine slice-18.7"
+  implementation: "AQEF Reference Engine slice-18.8"
   capabilities:
     - human_review
     - multi_judge
     - seeded_controls
-    - cli  # Slice 13. CTS 1.0-CR1.2: CT-SDK-001 PASS (harness run r261109125722).
-    - sdk:python  # Slice 13. CTS 1.0-CR1.2: CT-SDK-002 PASS (harness run r261109125722).
-    - dataset:generated  # Slice 14.1. CTS 1.0-CR1.2: CT-DSR-001, 003, 005 PASS (harness run r261110122627).
-    - dataset:production_replay  # Slice 14.1. CTS 1.0-CR1.2: CT-DSR-002, 004 PASS (harness run r261110122627).
-    - action_boundary  # Slice 15. CTS 1.0-CR1.2: CT-ABD-001 to 008 and CT-TTP-002 PASS (harness run r261110222356).
-    - ci_cd:github_actions  # Slice 16. Owner-reported external confirmation at slice-16 (run r261117194515).
-    - plugins:validator  # Slice 17. Owner-reported external confirmation at slice-17 (run r261117163001).
-    - plugins:judge  # Slice 17. Owner-reported external confirmation at slice-17 (run r261117163001).
-    - plugins:dataset  # Slice 17. Owner-reported external confirmation at slice-17 (run r261117163001).
-    - plugins:report  # Slice 17. Owner-reported external confirmation at slice-17 (run r261117163001).
+    - cli  # CTS 1.0-CR2: owner-reported PASS at slice-18.7 (run r261222101829).
+    - sdk:python  # CTS 1.0-CR2: owner-reported PASS at slice-18.7 (run r261222101829).
+    - dataset:generated  # CTS 1.0-CR2: owner-reported PASS at slice-18.7 (run r261222101829).
+    - dataset:production_replay  # CTS 1.0-CR2: owner-reported PASS at slice-18.7 (run r261222101829).
+    - action_boundary  # CTS 1.0-CR2: owner-reported PASS at slice-18.7 (run r261222101829).
+    - ci_cd:github_actions  # CTS 1.0-CR2: owner-reported PASS at slice-18.7 (run r261222101829; GitHub Actions run 51130652098).
+    - plugins:validator  # CTS 1.0-CR2: owner-reported PASS at slice-18.7 (run r261222101829).
+    - plugins:judge  # CTS 1.0-CR2: owner-reported PASS at slice-18.7 (run r261222101829).
+    - plugins:dataset  # CTS 1.0-CR2: owner-reported PASS at slice-18.7 (run r261222101829).
+    - plugins:report  # CTS 1.0-CR2: owner-reported PASS at slice-18.7 (run r261222101829).
   not_offered:
     - ci_cd:gitlab
     - ci_cd:azure_devops
@@ -61,11 +62,11 @@ Decision are implemented; ordinary Results pass through Confidence handling befo
 aggregation. Topology is a deployment choice and removes no normative obligations.
 
 **Conformance claim:** AQEF Reference Engine claims **AQEF
-Conformance to Candidate Recommendation 1.0-CR2 (draft)** for the capabilities listed
-above, with the non-negotiable core implicit. Owner-reported external runs confirmed
-GitHub Actions at `slice-16` (run `r261117194515`) and the plugin capabilities at
-`slice-17` (run `r261117163001`). No external run against 1.0-CR2
-has taken place yet. The prior classification-(a)
+Conformance to Candidate Recommendation 1.0-CR2** (published 2026-12-22, tag `v1.0-CR2`)
+for the capabilities listed above, with the non-negotiable core implicit. The owner
+reports that Conformance Tests 1.0-CR2 passed against `slice-18.7` (run `r261222101829`:
+234 passed, 0 failed, 0 not run, 9 not applicable, including GitHub Actions run
+`51130652098`). `slice-18.8` differs from `slice-18.7` in documents only. The prior classification-(a)
 findings are closed by the implementation and the 0.41.5 clarifications documented
 below. Known verification work (b) is not an assertion of an unmet MUST; deliberate
 SHOULD deviations are declared separately. This claim is based on the specification
@@ -176,6 +177,23 @@ merely for incomplete regression matrices. Finishing every local coverage matrix
 
 ## Owner-reported external evidence
 
+The project owner reports the outcome of **CTS 1.0-CR2, run `r261222101829`**, against
+`slice-18.7` (this release, `slice-18.8`, differs from `slice-18.7` in documents only):
+
+| Result | Cases | Owner's supplied detail |
+|---|---:|---|
+| PASS | 234 | Includes the GitHub Actions tests from GitHub Actions run `51130652098`. |
+| FAIL | 0 | None. Some reviewer-decided tests failed at first on this documentation at `slice-18.5` and `slice-18.6`, and passed after slices 18.6 and 18.7. |
+| NOT_RUN | 0 | None. |
+| NOT_APPLICABLE | 9 | Unclaimed capabilities, Team binding, KPIs, and features the engine does not offer. |
+
+The tests requiring a reviewer were decided by two AI reviewers, OpenAI GPT-6 and Google
+Gemini. Records and attestation:
+[`reviews/ATTESTATION-CR2.md`](https://github.com/igorakymenko-create/aqef-cts-harness/blob/main/reviews/ATTESTATION-CR2.md).
+The owner ran these tests; this is not a third-party certification.
+
+Earlier owner-reported runs (kept as history):
+
 The project owner supplied the aggregate outcome of **CTS WD8, AQEF 0.41.4,
 run `r261024104303`** against slice 9:
 
@@ -212,7 +230,7 @@ Only supplied summaries were used; no CTS material was requested or inspected.
 
 This statement cannot provide independent certification, verifiable external model
 ancestry, a complete MUST-coverage proof, or assurance about undisclosed provider behavior. None is invented. No AQEF conformance
-test material was accessed. The local whole suite passes **975 tests**, with one
+test material was accessed. The local whole suite passes **1046 tests**, with one
 Starlette/httpx deprecation warning; the suite is regression evidence only.
 
 The owner-reported 1.0-CR1 evidence applies to the existing engine capabilities.

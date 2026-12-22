@@ -4,7 +4,7 @@ Use the composite Action as a step. Provision an AQEF Service Account with
 `read` and `execute`, and put its bearer token in a GitHub secret.
 
 ```yaml
-- uses: igorakymenko-create/aqef-reference-engine@slice-16
+- uses: igorakymenko-create/aqef-reference-engine@slice-18.7
   id: aqef
   with:
     engine-url: ${{ vars.AQEF_URL }}
