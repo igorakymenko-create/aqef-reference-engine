@@ -155,6 +155,8 @@ def select_target(record, path):
             if "[name=" in path:
                 name = path.split("[name=", 1)[1][:-1]
                 calls = [call for call in calls if call["name"] == name]
+                if not calls:
+                    raise NothingToCheck(f"Target '{path}' holds nothing")
             return deepcopy(calls)
     root = {"response": record["conversation"]["turns"][-1]["response"],
             "conversation": record["conversation"], "artifacts": record["artifacts"],

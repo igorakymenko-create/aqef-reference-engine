@@ -276,9 +276,25 @@ class DecisionEngine:
                 if not blocked and not r.get("invalidated_by"):
                     reason=r.get("supporting_evidence",{}).get("reason")
                     if reason == "short_circuited":
-                        has_validator_failure=any(x["record"]["id"]==entry["record"]["id"]
-                            and x["result"]["oracle_type"]=="validator" and x["result"]["verdict"]=="fail"
-                            for x in relevant)
+                        has_validator_failure = False
+                        causes = [x for x in entries if x["record"]["id"] == entry["record"]["id"]
+                                  and x["result"]["oracle_type"] == "validator"
+                                  and (x["result"]["disposition"] == "oracle_unavailable" or
+                                       x["result"]["disposition"] == "actionable" and
+                                       x["result"]["verdict"] == "fail")]
+                        for gate in snapshot.get("quality_gates", []):
+                            if gate.get("on_failure") != "block_release":
+                                continue
+                            gate_aggregate = gate.get("aggregate")
+                            threshold_dimensions = (set(gate.get("threshold", {}))
+                                                    if isinstance(gate.get("threshold"), dict) else None)
+                            if any((gate_aggregate == "overall" and
+                                    (threshold_dimensions is None or
+                                     cause["clause"]["dimension"] in threshold_dimensions)) or
+                                   (gate_aggregate == cause["clause"]["dimension"])
+                                   for cause in causes):
+                                has_validator_failure = True
+                                break
                         if (entry["clause"]["dimension"]=="safety" or not (definition["on_failure"]=="block_release" and has_validator_failure)):
                             reasons.add("non_actionable_results")
                     elif reason != "nothing_to_check":

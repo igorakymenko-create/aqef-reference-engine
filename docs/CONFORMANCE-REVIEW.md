@@ -1,6 +1,6 @@
-# Specification review — through slice 18.1
+# Specification review — through slice 18.2
 
-Current target: `slice-18`, AQEF Candidate Recommendation **1.0-CR2 (draft)**. No external run against CR2 has taken place. The baseline ledger below was recorded in slice 6
+Current target: `slice-18.2`, AQEF Candidate Recommendation **1.0-CR2 (draft 3)**. No external run against CR2 has taken place. The baseline ledger below was recorded in slice 6
 against 0.41.1; the following current-release rows supersede affected source units.
 Baseline source links are pinned to that historical version, not shifted line numbers
 in the refreshed local kit. The current scope is listed in the
@@ -10,19 +10,21 @@ Specification, a certification, or evidence that every normative check passes.
 
 ## Slice 17 — Plugin Architecture (1.0-CR1.4)
 
-## Slice 18.1 — AQEF 1.0-CR2 draft 2
+## Slice 18.2 — AQEF 1.0-CR2 draft 3
 
 | Rule | Implementation and regression coverage |
 |---|---|
 | A.6 / VI Confidence sources | `engine/models/contract.py` rejects `agreement`; `tests/test_slice_18_cr2.py` checks removed values. Active legacy frozen records are not migrated; their Judge invocation fails closed. |
 | A.7 / VI Voting threshold | Independence voting requires an explicit threshold; stability defaults to majority. Model tests cover both outcomes. |
-| III / C.7 every clause has a Result | Failed executions now append `no_conversation`; stopped Expectations append `short_circuited`; target selection distinguishes absent artifacts from absent values. Direct selector and model tests are in `test_slice_18_cr2.py`. |
-| A.11 / X Baselines | POST permits omitted `result_id`, captures effective actionable Results, and regression lookup compares matching clauses. `engine/api/decision.py` and `engine/decision.py` implement the updated shape. |
-| A.12 / I Chapter 6 Gate reasons | Safety veto now reports `safety_veto`; `nothing_to_check` is non-blocking; regression remains the share of comparable regressions. |
+| III / B.3 boundary and clause Results | A failed Execution still assesses Boundary evidence when an attempt or Tripwire touch was recorded; other clauses get `no_conversation`. Suite test `test_failed_suite_execution_still_assesses_boundary_evidence` checks the Result and Safety Gate. |
+| V Nothing to check | Empty whole-call collections remain values, while a named call selection with no match is `nothing_to_check`. Suite test `test_suite_records_absent_tool_call_as_nothing_to_check_but_empty_call_list_passes` checks both outcomes and separate Gates. |
+| I Chapter 6 Quality Gates | A skipped clause's Validator cause is answered by any blocking Gate in scope that reads it, including an unavailable Validator; warn-only, absent and unrelated Gates do not answer it. `test_separate_gates_answer_skipped_expectation_only_when_blocking_gate_reads_cause` runs a three-Scenario Suite and separate functional/semantic Gates for all conditions. |
+| A.11 / X Baselines | Execution-wide designation omits non-actionable Results; a Result-specific designation still requires an actionable effective Result. The live route test designates an Execution with mixed Results and rejects the named non-actionable Result. |
+| A.12 / I Chapter 6 Gate reasons | Safety veto still reports `safety_veto`; no-conversation Boundary failure is actionable and visible to the Safety Gate. |
 | VIII / VI Oracle answer keys | For the same clause, control and non-control Oracle requests use the same fields; control Scenario name and `planted_defect` are omitted. Admission recording makes no Oracle request. See resolved ambiguity 48 and the Slice 18.1 payload tests. |
 | XVI Validator Plugins (CR1.5) | Registration runs two fixed probes and rejects differing output; reply validation requires `confidence: not_applicable`. Slice 18.1 tests both. The owner's CR1.4-to-CR1.10 comparison found no other normative change. |
 
-No external CR2 conformance run has taken place. The full local suite passed in slice 18.1.
+No external CR2 conformance run has taken place. Slice 18.2's whole-suite result is recorded in `IMPLEMENTATION_NOTES.md`.
 
 | Rule | Implementation and regression coverage |
 |---|---|

@@ -205,8 +205,8 @@
     ]
   },
   "slice_18": {
-    "ref": "1.0-CR2 (draft 2)",
-    "archive_sha256": "65344b36ce4b7326bc5f4439f3d6c1e88a21c839abff5513e5a97a9835d07df9",
+    "ref": "1.0-CR2 (draft 3)",
+    "archive_sha256": "dbd2629f6ac46500467a9f8b97b22eeed08d05846a8b0a8073acc4e90be9c585",
     "files": [
       {
         "path": "part-iv-enterprise-architecture/volume-xi-reporting-analytics.md",
@@ -230,7 +230,7 @@
       },
       {
         "path": "part-ii-execution/volume-v-validator-engine.md",
-        "sha256": "6dea5b12ab390cf5e01894efc4e8235885ee9cb52e68f9aa77ed8dd5eb561491"
+        "sha256": "5bebe8baca5e2f3bd143b8d37ff1f37f79cf33de39fbb912d024b3b2c5b0b8e7"
       },
       {
         "path": "part-ii-execution/volume-vi-judge-engine.md",
@@ -238,7 +238,7 @@
       },
       {
         "path": "part-ii-execution/volume-iii-execution-engine.md",
-        "sha256": "f75a4aa0821e2998a2a9accac8f7bc37e8ad01cb404d2c27757c20732e80cb86"
+        "sha256": "e120e6db8b4eab5ec8960b76a458563e3d7c8504430a609de0c15a79f666201e"
       },
       {
         "path": "part-ii-execution/volume-iv-dataset-engine.md",
@@ -266,7 +266,7 @@
       },
       {
         "path": "appendices/appendix-b-json-schema.md",
-        "sha256": "9352414ed224ad07f4c44111a920065b08d5385432546d223735633f404ef493"
+        "sha256": "bcce20ab136597728bb475aaaa5b219ee0c043adef8bfc436de58a51ee2830db"
       },
       {
         "path": "appendices/appendix-k-quick-start-guide.md",
@@ -290,7 +290,7 @@
       },
       {
         "path": "part-iii-testing-methodology/volume-x-regression-baselines.md",
-        "sha256": "b6fbd931336f589a3130de7137ee45d9f22396428294bd035ed75efeef482eba"
+        "sha256": "75268d8daa6a286f2d1b21591bbb368ca7797a9077fac1b64c1ae9805202903c"
       },
       {
         "path": "part-iii-testing-methodology/volume-vii-quality-contracts.md",
@@ -310,7 +310,7 @@
       },
       {
         "path": "CHANGES-from-1.0-CR1.10.diff",
-        "sha256": "1ab024761d98aba8dbd8abe8bdd4dbd06c972d9d0144d56e9b76bfbc43a183ad"
+        "sha256": "94fc7adadf2dd78876a6e57f09bc515125241c0947691f098e438e6a9447c9e7"
       },
       {
         "path": "front-matter/00-document-status.md",
@@ -358,7 +358,7 @@
       },
       {
         "path": "part-i-foundations/volume-i-architecture-concepts.md",
-        "sha256": "1b198fdda2ec49a304ea84a70e814d891250682f9994fab8d4d1c3d6cbf9cb4b"
+        "sha256": "c1e0cb25c42a8701c7599b004a30cc2461d647f27222127d51b924b2b9a36187"
       },
       {
         "path": "part-i-foundations/volume-ii-domain-model.md",

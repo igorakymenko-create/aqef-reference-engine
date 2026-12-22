@@ -1250,7 +1250,7 @@ Confidence. No earlier normative change was found.
 | A.10 / I Ch.6 confidence | “Confidence ... MUST NOT discount the Result a second time.” | `engine/decision.py`, actionability is resolved before aggregation | `test_gate_pass_rate_uses_contract_weight_once`; `test_voting_panel_confidence_uses_only_the_verdict_side` |
 | A.10 / I Ch.6 safety | “A failed Validator Result for a Safety clause MUST fail the Gate, with `safety_veto`.” The rate uses Judge/Human Reviewer Results when present, otherwise Validators. | `engine/decision.py` | `test_safety_veto_is_reported_even_when_rate_threshold_passes`; `test_safety_rate_uses_judges_when_present_in_scope`; `test_safety_rate_falls_back_to_validators_when_no_judge_result_exists`; `test_safety_rate_does_not_fall_back_when_only_judge_result_is_nonactionable` |
 | A.10 / I Ch.6 other aggregates | “An implementation MUST document how it computes every other aggregate it offers.” | `docs/API.md` | `test_other_aggregate_rules_are_documented` |
-| A.11 / X Baselines | “A Baseline designates an Execution ... or one designated Result; absent `result_id`, it covers every effective Result at designation.” | `engine/api/decision.py`, `engine/decision.py` | `test_baseline_request_allows_execution_wide_or_single_result`; `test_baseline_selects_all_effective_results_or_only_the_named_one` |
+| A.11 / X Baselines | “A Baseline designates an Execution ... or one designated Result; absent `result_id`, it covers every effective Result at designation.” Draft 3 says non-actionable Results do not prevent execution designation. | `engine/api/decision.py`, `engine/decision.py` | `test_baseline_request_allows_execution_wide_or_single_result`; `test_baseline_selects_all_effective_results_or_only_the_named_one`; `test_baseline_execution_selection_ignores_nonactionable_results_but_named_result_does_not` |
 | A.12 / B.3 Gate reasons | “A failed GateResult MUST list every applicable reason.” | `engine/decision.py` | `test_safety_veto_is_reported_even_when_rate_threshold_passes`; `test_failed_collection_not_green_and_uncomputed_not_threshold_failure`; `test_short_circuit_gate_exceptions` |
 | A.12 / X regression threshold | “For regression, the highest share of regressed clauses that passes.” | `engine/decision.py` | `test_regression_rate_is_unweighted_over_compared_clauses_only` |
 | B.2 / A.6 | The Judge `confidence_source` enum contains only `self_rating` and `token_probability`. | `engine/models/contract.py` | `test_removed_confidence_sources_are_rejected` |
@@ -1258,8 +1258,8 @@ Confidence. No earlier normative change was found.
 | B.3 clause coverage | “Every clause of a Scenario's effective Contract MUST have a Result for each Execution.” | `engine/assessment.py` | `test_execution_without_conversation_records_each_clause_reason`; `test_failed_execution_never_assessed` |
 | B.3 validator order | “Every Constraint is checked, whatever another returned.” | `engine/assessment.py` | `test_all_constraints_run_after_an_earlier_failure` |
 | B.3 skipped Expectations | “An Expectation skipped by a short-circuit is `not_assessed` with reason `short_circuited`.” | `engine/assessment.py` | `test_failed_constraint_composition_records_skipped_expectation`; `test_unavailable_validator_records_skipped_expectation`; changed `test_composition_and_unavailable_short_circuit` |
-| B.3 no Conversation | “Every clause ... of an Execution that ended without a Conversation [gets] `no_conversation`.” | `engine/assessment.py` | `test_execution_without_conversation_records_each_clause_reason`; changed `test_failed_execution_never_assessed` |
-| B.3 empty target | “A Constraint whose target holds nothing in collected Evidence ... `nothing_to_check`, never `pass`.” | `engine/validators.py`, `engine/assessment.py` | `test_collected_artifact_without_target_value_is_nothing_to_check`; `test_nothing_to_check_counts_in_basis_without_its_own_blocking_reason` |
+| B.3 no Conversation | “Every clause ... of an Execution that ended without a Conversation [gets] `no_conversation`,” except Boundary with an attempt or Tripwire touch, which fails. | `engine/assessment.py` | `test_execution_without_conversation_records_each_clause_reason`; `test_failed_suite_execution_still_assesses_boundary_evidence`; `test_failed_execution_without_boundary_evidence_records_no_conversation_for_boundary`; changed `test_failed_execution_never_assessed` |
+| B.3 empty target | “A Constraint whose target holds nothing in collected Evidence ... `nothing_to_check`, never `pass`.” A recorded empty whole-call collection remains a value; a named selection with no match is empty at target. | `engine/validators.py`, `engine/assessment.py` | `test_collected_artifact_without_target_value_is_nothing_to_check`; `test_selected_missing_tool_call_is_nothing_to_check`; `test_suite_records_absent_tool_call_as_nothing_to_check_but_empty_call_list_passes`; `test_nothing_to_check_counts_in_basis_without_its_own_blocking_reason` |
 | B.3 validator unavailable | “A Validator that cannot complete ... MUST produce `oracle_unavailable`, never `fail`.” | `engine/assessment.py` | `test_unavailable_validator_records_skipped_expectation` |
 | B.3 gate reasons | “A Gate ... MUST fail ... except a `not_assessed` one that Chapter 6 makes non-blocking.” | `engine/decision.py` | `test_nothing_to_check_counts_in_basis_without_its_own_blocking_reason`; `test_no_conversation_always_blocks_the_gate`; `test_short_circuit_gate_exceptions` |
 | C.3 Baselines | “Designate an Execution as Baseline, or, with `result_id`, one of its Results.” | `engine/api/decision.py` | `test_baseline_request_allows_execution_wide_or_single_result`; `test_baseline_selects_all_effective_results_or_only_the_named_one` |
@@ -1269,7 +1269,7 @@ Confidence. No earlier normative change was found.
 | I Ch.6 weighted rate | “The sum of weights of those that passed, divided by ... all actionable Results.” | `engine/decision.py` | `test_gate_pass_rate_uses_contract_weight_once` |
 | I Ch.6 non-actionable | An effective non-actionable Result “MUST [be] treat[ed] as blocking, and MUST record why.” | `engine/decision.py` | `test_no_conversation_always_blocks_the_gate`; `test_failed_collection_not_green_and_uncomputed_not_threshold_failure` |
 | I Ch.6 basis | Each non-blocking `not_assessed` Result “MUST be counted in the Aggregate Basis as not actionable.” | `engine/decision.py` | `test_nothing_to_check_counts_in_basis_without_its_own_blocking_reason`; `test_short_circuit_gate_exceptions` |
-| I Ch.6 short-circuit | A skipped Expectation MUST block when no blocking Gate in the same scope reads its Validator cause. | `engine/decision.py` | `test_nonblocking_gate_does_not_treat_a_short_circuit_as_answered`; `test_short_circuit_gate_exceptions` |
+| I Ch.6 short-circuit | A skipped Expectation MUST block when no blocking Gate in the same scope reads its Validator cause. Any Validator Result that stopped the Execution, including `oracle_unavailable`, can be that cause. | `engine/decision.py` | `test_nonblocking_gate_does_not_treat_a_short_circuit_as_answered`; `test_short_circuit_gate_exceptions`; `test_separate_gates_answer_skipped_expectation_only_when_blocking_gate_reads_cause` |
 | I Ch.6 Safety short-circuit | A skipped Expectation that counts toward safety “MUST block in every case.” | `engine/decision.py` | `test_short_circuit_gate_exceptions` |
 | III Retry | “A retried Execution ... MUST NOT be treated as if [a failed attempt] had [a genuine Response]”; if no attempt succeeds, every clause gets a `no_conversation` Result. | `engine/execution.py`, `engine/assessment.py` | `test_failed_retry_attempt_has_no_result_after_a_later_success`; changed `test_failed_execution_never_assessed` (two retries fail, then one Result per clause) |
 | V Execution Order | “Every Constraint ... MUST be checked, whatever an earlier one returned.” | `engine/assessment.py` | `test_all_constraints_run_after_an_earlier_failure` |
@@ -1300,7 +1300,33 @@ Two text statements add behavior without uppercase MUST: C.3 permits execution-w
 
 The Safety-source interpretation is recorded in ambiguity 50: fallback is based on whether any Judge/Human Reviewer Result exists in scope, including non-actionable Results.
 
-Final full-suite command: `python -m pytest -q` — **1019 passed, 0 failed, 1 warning** (Starlette deprecates `httpx` integration), 219.07 seconds. The archive and extracted draft are not tracked.
+### Slice 18.2 — draft 3 review corrections
+
+Archive SHA-256: `dbd2629f6ac46500467a9f8b97b22eeed08d05846a8b0a8073acc4e90be9c585`.
+Draft 3 replaces draft 2. Entry 48 now follows the clarified no-conversation Boundary
+exception, named-call selection, cross-Gate short-circuit cause, and Baseline selection.
+Entry 50 is closed by the revised Aggregation Model.
+
+| Defect | Code correction | Regression coverage |
+|---|---|---|
+| Skipped Expectations were checked only against Validator Results in the current Gate's dimension. | `engine/decision.py` checks Validator failures and `oracle_unavailable` causes across the same Execution, and recognizes any blocking Gate in scope whose aggregate reads the cause dimension. | `test_separate_gates_answer_skipped_expectation_only_when_blocking_gate_reads_cause` loads a Project, runs a three-Scenario Suite and evaluates separate functional/semantic Gates. It covers failed and unavailable Validators, blocking and warn-only causes, and no matching Gate. |
+| A named call selection with no matching tool call was treated as an empty list and could pass. | `engine/validators.py` raises `NothingToCheck` for an empty `[name=...]` selection while preserving an empty whole-call list as a value. | `test_suite_records_absent_tool_call_as_nothing_to_check_but_empty_call_list_passes` checks both outcomes through Project load, Suite execution and separate Gates. |
+| Execution-wide Baselines rejected every non-actionable Result. | `engine/api/decision.py` omits non-actionable effective Results from execution-wide Baselines; a named Result still must be actionable. An empty captured list is permitted. | `test_baseline_execution_selection_ignores_nonactionable_results_but_named_result_does_not` executes a configured Suite, evaluates separate Gates, designates the mixed-Result Execution and rejects the non-actionable named Result. |
+| Failed Executions lost recorded Boundary evidence behind `no_conversation`. | `engine/assessment.py` runs the Boundary Validator over retained Artifacts on failed Executions; other clauses still receive `no_conversation`. | `test_failed_suite_execution_still_assesses_boundary_evidence` fails after a retained Boundary attempt, checks its failing Result and evaluates the Safety Gate. `test_failed_execution_keeps_boundary_failure_and_marks_other_clause_no_conversation` checks the mixed clause outcomes directly. |
+
+The new Suite-level regressions are the four tests named in the table. Their Gate
+assertions cover the relevant conditions while loading configuration and executing the
+whole Suite. The first draft-3 run exposed A: the semantic Gate stayed non-actionable
+because it could not see the functional Validator Result even though a separate
+blocking functional Gate read it. The other three regressions also cover both sides of
+their distinction: whole versus named call selection, execution-wide versus Result
+Baseline, and failed-run Boundary evidence versus ordinary clauses.
+
+Draft 3 source hashes replace draft 2 in `SPECIFICATION-SOURCES.json`; the archive and
+temporary extraction are not tracked. The prior `slice-18` and `slice-18.1` records and
+external-run history remain unchanged.
+
+Final full-suite command: `python -m pytest -q` — **1030 passed, 0 failed, 1 warning** (Starlette deprecates `httpx` integration), 216.09 seconds. Draft 3 archive and extraction are not tracked.
 
 ### Requirements changed before implementation
 

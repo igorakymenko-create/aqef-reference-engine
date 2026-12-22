@@ -641,7 +641,10 @@ Admission cannot silently pass. Every applicable failure reason is reported in r
 reasons is absent on pass. Empty/uncomputed values are `"not_computed"`, never null.
 `nothing_to_check` is counted as not actionable but does not block by itself. A
 `short_circuited` Expectation blocks unless a blocking Gate in the same scope reads its
-failed Validator cause; a Safety Expectation always blocks when skipped.
+failed or unavailable Validator cause; a Safety Expectation always blocks when skipped.
+When an Execution ends without a Conversation, each clause receives `no_conversation`,
+except a Boundary Validator whose Artifacts contain a valid attempt or Tripwire touch:
+that Boundary Result is assessed and fails.
 
 Dimension aggregates are weighted actionable pass rates: the sum of the source-Contract
 weights of passing Results divided by the weights of all actionable Results. Confidence
@@ -797,9 +800,11 @@ Response 201 includes the following fields, plus full frozen result/configuratio
 
 The frozen configuration/result above illustrates nesting; actual values are copied
 verbatim from the designated Execution/Result, including all resolved schema fields.
-With `result_id` absent, a Baseline freezes every effective Result of the completed
-Execution; with `result_id`, it freezes only that current effective actionable Result.
-Both forms reject controls and unfinished Executions. GET `/baselines` and `/baselines/{id}` retain approval and pinned
+With `result_id` absent, a Baseline freezes the Execution's effective actionable Results;
+non-actionable Results are omitted and do not prevent designation. The captured list can
+be empty. With `result_id`, it freezes only that current effective actionable Result;
+an ineffective or non-actionable named Result is rejected. Both forms reject controls.
+GET `/baselines` and `/baselines/{id}` retain approval and pinned
 Dataset/Contract/Environment/Evidence. No run automatically updates a Baseline.
 Regression Gate uses aggregate regression, maximum numeric regression-rate threshold
 (ordinarily 0) and compare_against named Baseline/id, latest_approved or Snapshot id.

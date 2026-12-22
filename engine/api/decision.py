@@ -214,9 +214,11 @@ def get_decision_router(storage, principal_dep, provider):
         if record is None:
             raise HTTPException(404, "Execution not found")
         results = designated_baseline_results(storage.list_results(project, record["id"]), request.result_id)
-        if (not results or any(r["disposition"] != "actionable" or invalidators(storage,project,r) for r in results)
-                or record["status"] != "completed"):
-            raise HTTPException(409, "Baseline requires effective actionable Results of a completed Execution")
+        if request.result_id is not None:
+            if not results or results[0]["disposition"] != "actionable" or invalidators(storage,project,results[0]):
+                raise HTTPException(409, "A Result Baseline requires one effective actionable Result")
+        else:
+            results = [r for r in results if r["disposition"] == "actionable" and not invalidators(storage,project,r)]
         if record["configuration"]["scenario"]["seeded_control"]:
             raise HTTPException(409, "Seeded Control cannot designate subject baseline")
         meta, approval = govern(storage, principal, project, "baseline_approve", request.execution_id, person_only=True)

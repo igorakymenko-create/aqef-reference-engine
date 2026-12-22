@@ -35,12 +35,12 @@
   Historical Results, Baselines, materialized Dataset rows and Metrics remain
   readable. Assessment on an existing retired binding returns unavailable.
 
-## 48. CR2 clause coverage, short-circuit scope and comparison inputs — resolved by draft 2
+## 48. CR2 clause coverage, short-circuit scope and comparison inputs — resolved by draft 3
 
 - **Section:** V Validator Pipeline; III Retry; C.7 dispositions; X Baselines; VI Voting; VIII Seeded Controls.
 - **Quotation:** “Every Constraint ... MUST be checked, whatever an earlier one returned”; “Every clause ... MUST have a Result for each Execution”; “The panel Result's Confidence MUST be the lowest own Confidence among them”; “An Oracle's input MUST NOT contain the verdict expected”.
 - **Readings:** Validator failure can stop later Constraints, or only Expectations; no-conversation Executions can have no Results, or one `no_conversation` Result per clause; regression can divide by all current clauses, or only clauses with actionable Baseline and current Results; voting panel Confidence can use all votes, or only the winning side.
-- **Choice:** Run every Constraint. A failed composition, unavailable Validator or failed veto short-circuits Expectations and records `short_circuited`; `nothing_to_check` is neutral. Record `no_conversation` for each clause after unsuccessful retries. Compare only clauses actionable on both sides, and use the winning side's minimum Confidence. Draft 2 closes the input-shape question: use the same fields for a control and non-control item of the same clause, omitting Scenario name and `planted_defect` for both. For `not_assessed`, C.7 specifies the clause-bound Oracle configuration. Tests cover these choices.
+- **Choice:** Run every Constraint. A failed composition, unavailable Validator or failed veto short-circuits Expectations and records `short_circuited`; its cause is answered when any blocking Gate in the same scope reads that Validator Result, including an `oracle_unavailable` Result. `nothing_to_check` is neutral. Record `no_conversation` for each clause after unsuccessful retries, except a Boundary Validator whose Artifacts contain an attempt or Tripwire touch, which fails. A whole-call-list target is a value when empty; a named-call selection is `nothing_to_check`. Execution-wide Baselines omit non-actionable Results; a Result-specific Baseline requires an actionable effective Result. Compare only clauses actionable on both sides, and use the winning side's minimum Confidence. Draft 2 closes the input-shape question: use the same fields for a control and non-control item of the same clause, omitting Scenario name and `planted_defect` for both. For `not_assessed`, C.7 specifies the clause-bound Oracle configuration. Integration tests load configuration, execute a Suite and evaluate separate Gates for the affected paths.
 
 ## 49. CR1.4 to CR1.10 editorial status — resolved by owner comparison
 
@@ -55,6 +55,8 @@
 - **Quotation:** “For `safety`, the rate is computed over the Results of Judges and Human Reviewers; where the scope has none, over those of Validators.”
 - **Readings:** fall back to Validators when no actionable Judge/Reviewer Result remains, or only when no Judge/Reviewer Result exists in scope.
 - **Choice:** select the source class from all Results in scope, including non-actionable ones. The Gate then separately blocks the non-actionable Result and does not silently use a passing Validator rate in its place. Tests cover both a fully absent independent Oracle and a present non-actionable one.
+
+- **Resolution:** Draft 3's Aggregation Model confirms this reading: fall back to Validators only when the scope has no Judge or Human Reviewer Results. Closed.
 
 ## 45. Pipeline evaluation identity and waiting (XIII, XII, Appendix C)
 

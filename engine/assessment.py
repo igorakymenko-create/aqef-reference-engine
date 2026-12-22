@@ -173,6 +173,11 @@ class AssessmentEngine:
                 for index, clause in enumerate(contract[kind]):
                     if kind == "constraints":
                         oracle_type, oracle = "validator", validator_identity(record, clause)
+                        if clause["validator"] == "boundary" and boundary_attempts(record["artifacts"]):
+                            # Boundary evidence belongs to the harness and remains
+                            # assessable even when the Execution produced no Conversation.
+                            self.validate(record, clause, clause_reference(contract, kind, index))
+                            continue
                     elif clause.get("judge"):
                         oracle_type, oracle = "judge", judge_identity(clause)
                     elif clause.get("human_reviewer"):
