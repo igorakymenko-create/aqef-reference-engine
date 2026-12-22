@@ -1351,6 +1351,25 @@ Final full-suite command for Slice 18.3: `python -m pytest -q` — **1032 passed
 | VI: “panel Result's Confidence MUST be the lowest own Confidence among them”; disagreement sent to Human Review has no panel Confidence. | Panel Confidence aggregation differs and may use max/mean. | Use lowest confidence on winning side; no panel confidence when routed to review. | `engine/scoped.py`; Slice 18 panel tests |
 | A.11 / X: “A designated Execution, with its effective Results, or one designated Result of it”; `result_id` MAY. | Baseline endpoint requires one result ID. | Support execution-wide baselines and single-result baselines; preserve the designated effective set. | `engine/api/decision.py`, `engine/decision.py`; Slice 18 baseline tests |
 | A.12 / I Ch.6: reasons now include `safety_veto`; regression threshold means highest accepted share. | Safety failures reported as `threshold`; regression aggregation semantics are not CR2-specific. | Emit `safety_veto`; evaluate regression as share of compared pass-to-fail clauses and no-comparison insufficient basis. | `engine/decision.py`; Slice 18 gate tests |
+
+### Slice 18.4 — Oracle input parity (draft 3)
+
+| Requirement | Implementation | Test |
+|---|---|---|
+| VIII No answer key: an Oracle's input uses the same fields for a control and ordinary item, omitting fields that can identify control provenance, including invocation-only measurements. | `engine/assessment.py::oracle_evidence` filters engine `latency_ms`/`usage` Artifacts and Artifact `turn` metadata for direct Judges, plugin Judges, panel members and reassessment (which reuses these helpers). Subject-action Artifacts stay. Full evidence stays in Result support and Validators still get complete Evidence. | `test_suite_oracle_inputs_hide_engine_measurements_from_control_and_ordinary` runs one Suite and compares captured single-Judge, panel-member and plugin-Judge requests field by field after excluding Conversation and opaque execution/clause IDs; the ordinary Result still contains measurements. |
+| VIII No answer key: pending Human Reviewer input must not reveal invocation-only measurements. | Pending-review support stores a filtered Evidence view plus private complete execution evidence. The Results API removes the private copy and filters measurement Artifacts for a Reviewer authorized on the route. | `test_pending_human_reviewer_sees_same_artifact_fields_without_engine_measurements` checks both Suite Results and confirms stored evidence still has the measurements. |
+| III/V/C.7: a skipped or no-Conversation Multi Judge Expectation still has one `not_assessed` Result with its panel configuration as `oracle`. | `AssessmentEngine.assess` imports `panel_identity` before emitting skipped Results. | `test_panel_expectation_gets_not_assessed_result_for_execution_without_judging` covers stability and independence panels with both `short_circuited` and `no_conversation`. |
+
+The first targeted run recorded `ValueError: No provider URL configured for Judge
+model 'judge'` in the Result's first Judge attempt error: the integration fixture had not mapped Judge model URLs. It now
+maps every direct Judge model. The fixture also returns `fail` for the planted control
+and `pass` for the ordinary Scenario so the control does not suppress the ordinary
+Judge call. `python -m pyflakes engine` completed with no undefined-name findings;
+it reported 14 pre-existing unused imports/locals in `auth.py`, `decision.py`,
+`execution.py`, `main.py`, `scoped.py`, `storage.py`, `validation.py`,
+`api/governance.py` and `api/scoped.py`. The full command `python -m pytest -q`
+completed with **1040 passed, 0 failed, 1 warning** (Starlette/httpx deprecation),
+in 232.17 seconds.
 | VIII: “An Oracle's input MUST NOT contain the verdict expected ... control status/kind ... Reference Set label, or arbitration's verdict.” | Seeded-control Oracle inputs can include contextual control metadata. | Strip answer-key fields before every Oracle call, including admission paths. | `engine/scoped.py`, `engine/assessment.py`; Slice 18 no-leak tests |
 | VI: “a Judge being admitted never receives an item's label.” | Admission recording is manual; no scoring invocation. | Preserve label-free input if/when admission invokes an Oracle; record the current API boundary. | `engine/api/assessment.py`; Slice 18 admission tests |
 | C.7 / B.3: “Every clause ... MUST have a Result for each Execution.” | Results may be absent after validator short circuit or no Conversation. | Ensure complete record coverage and expose new reasons in API schemas. | assessment and API/OpenAPI; Slice 18 route tests |

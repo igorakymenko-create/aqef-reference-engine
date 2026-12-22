@@ -6,7 +6,7 @@ import math
 
 from fastapi import HTTPException
 
-from engine.assessment import judge_identity, result_base, timestamp
+from engine.assessment import execution_evidence, judge_identity, oracle_evidence, result_base, timestamp
 from engine.validators import canonical
 
 
@@ -199,7 +199,8 @@ def pending_review(store, record, clause, reference, resolves=None, exemptions=N
     human=clause.get("human_reviewer") or {}
     support={"review":{"role":human.get("role"),"captures_confidence":human.get("captures_confidence",False),
         "timeout":clause.get("review_timeout") or "24h","on_timeout":clause.get("on_timeout","block"),"escalate_to":clause.get("escalate_to")},
-        "criteria":clause["criteria"],"evidence":{"conversation":record["conversation"],"artifacts":record["artifacts"]}}
+        "criteria":clause["criteria"],"evidence":oracle_evidence(record),
+        "execution_evidence":execution_evidence(record)}
     oracle=canonical({"type":"human_reviewer","role":human.get("role","review"),"version":"1"})
     blocked=blocked_result(store,record,clause,reference,"human_reviewer",oracle,persist=False)
     result=blocked or result_base(record,reference,"human_reviewer",oracle,support)

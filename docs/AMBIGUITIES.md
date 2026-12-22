@@ -64,6 +64,12 @@
 - **Readings:** An empty whole-call list always passes `allowed_tools`, including when the same Constraint also supplies `arguments`; or a nonempty `arguments` rule has no call arguments to inspect and the Result is `not_assessed` even if `allowed_tools` alone would pass.
 - **Choice:** Use `not_assessed` with reason `nothing_to_check` whenever `expected.arguments` is nonempty and the whole-call list is empty. `allowed_tools` by itself passes over an empty list. An empty `arguments` map contains no argument check, so it does not change the `allowed_tools` result. The integrated empty-call test covers all three forms.
 
+## 52. Artifact turn metadata in Oracle Evidence (VIII, No answer key)
+
+- **Quotation:** an Oracle input for a Seeded Control “MUST be built from the same fields as its input for any other item of the same clause, so that nothing in it says which is which.”
+- **Readings:** preserve `turn` because it is metadata attached to subject-action Evidence; or omit it because a normal execution assigns a turn while Fixed Evidence has no execution turn, revealing provenance.
+- **Choice:** omit `turn` from Oracle-facing and pending-review Evidence, while retaining it in the Execution and stored Result evidence. This preserves the action Artifact's name and data. The control/ordinary suite comparison asserts equal remaining request fields. HTTP transport has no per-control headers or metadata; execution/clause identifiers remain opaque identifiers. Admission records do not invoke an Oracle, reassessment reuses the filtered Judge builders, and reference Oracle configuration is not an invocation path in this engine.
+
 ## 45. Pipeline evaluation identity and waiting (XIII, XII, Appendix C)
 
 - Volume XIII says “The override that counts is the one recorded against this

@@ -4,6 +4,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from engine.auth import check_permission
+from engine.assessment import omit_engine_measurements
 from engine.execution import ExecutionEngine, ExecutionRequest
 from engine.scoped import decorate_execution, decorate_result
 
@@ -67,7 +68,15 @@ def get_executions_router(storage, principal_dep, provider, executor):
         check_permission(principal, "read", storage)
         get_record(project, execution)
         rows = storage.list_results(project, execution)
-        return [decorate_result(storage,project,r) for r in rows if (oracle_type is None or r["oracle_type"] == oracle_type)
-                and (verdict is None or r["verdict"] == verdict)][offset:offset + limit]
+        selected = [decorate_result(storage,project,r) for r in rows
+                    if (oracle_type is None or r["oracle_type"] == oracle_type)
+                    and (verdict is None or r["verdict"] == verdict)][offset:offset + limit]
+        for row in selected:
+            route = row.get("review_route") or {}
+            if (row["oracle_type"] == "human_reviewer" and row["disposition"] == "awaiting_review"
+                    and route.get("state") in ("pending", "escalated")
+                    and set(route.get("required_roles", [])) & set(principal.roles)):
+                row["supporting_evidence"] = omit_engine_measurements(row["supporting_evidence"])
+        return selected
 
     return router

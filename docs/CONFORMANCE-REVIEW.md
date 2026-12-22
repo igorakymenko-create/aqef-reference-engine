@@ -1092,3 +1092,17 @@ No classification-(a) disposition remains. Counts are not a Conformance score.
 - SHOULD ONLY: 1
 - TRACED: 120
 - VERIFICATION b: 228
+
+### Slice 18.4 review additions
+
+Volume VIII No answer key is covered by Suite-level captured-request tests for direct
+Judges, panel members and plugin Judges. The tests compare every field except the
+Conversation and opaque execution/clause identifiers, verify subject-action Artifacts
+remain, and check that engine measurements remain in stored Result evidence. A pending
+Human Reviewer API test verifies the authorized reviewer receives filtered Evidence
+while storage keeps complete evidence. Reassessment shares the same Judge builders;
+admission makes no Oracle request, and no reference Oracle invocation path exists.
+`AssessmentEngine.assess` now resolves `panel_identity` for skipped and no-Conversation
+Results; tests cover both panel purposes and both reasons. `python -m pyflakes engine`
+found no undefined names; its 14 unused-import/local findings are outside this slice's
+changes. The full suite passed: 1040 passed, 1 existing Starlette/httpx deprecation warning.

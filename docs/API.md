@@ -1228,3 +1228,12 @@ Create status is listed per operation; all GET/PUT actions below return 200 unle
 | GET | `/healthz` | 200 | no body → dynamic JSON |
 
 Framework `/docs`, `/docs/oauth2-redirect`, `/redoc` and `/openapi.json` also require a bearer token (401 without one). They are not Reference UI. `/healthz` returns `{"status":"ok","specification_version":"0.41.5"}` with authentication. To view browser documentation, the browser must supply the Authorization header; no login/cookie flow is provided.
+
+### AQEF 1.0-CR2 Oracle evidence
+
+Judge requests omit engine-generated `latency_ms` and `usage` Artifacts. Subject
+action Artifacts remain available to Judges. Full Artifacts remain in the Execution
+and in stored Result `supporting_evidence`; Validators continue to receive the full
+Evidence. Pending Human Reviewer Results returned to a reviewer authorized for the
+review route omit engine measurements from the displayed Evidence while retaining
+the complete record in storage.

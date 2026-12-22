@@ -68,8 +68,11 @@ def test_validation_before_judge_wire_result_and_durable_history(harness, monkey
     assert judged["disposition"] == "actionable"
     assert judged["confidence"] == .9
     assert judged["oracle"] == judge_identity(record["configuration"]["contract"]["expectations"][0])
+    # CR2 VIII: engine-only measurements are omitted from every Oracle's input, but remain in recorded Result evidence.
+    judged_artifacts = [a for a in record["artifacts"] if a["name"] not in {"latency_ms", "usage"}]
     assert calls[1] == ("judge-v1", {"model": "judge-v1", "criteria": "The answer is correct.",
-        "confidence_source": "self_rating", "evidence": {"conversation": record["conversation"], "artifacts": record["artifacts"]}})
+        "confidence_source": "self_rating", "evidence": {"conversation": record["conversation"], "artifacts": judged_artifacts}})
+    assert judged["supporting_evidence"]["evidence"]["artifacts"] == record["artifacts"]
     for row in rows:
         assert set(row) == {"id", "execution", "clause", "oracle_type", "oracle", "verdict", "confidence",
                             "disposition", "supporting_evidence", "recorded_at"}

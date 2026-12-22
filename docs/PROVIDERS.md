@@ -1,4 +1,4 @@
-# HTTP provider interface — slices 2–12, AQEF Candidate Recommendation 1.0-CR1
+# HTTP provider interface — slices 2–18.4, AQEF Candidate Recommendation 1.0-CR2
 
 The wire protocol is unchanged by the 1.0-CR1 Conformance update. Volume III's recommended pre-invocation
 reachability check is deliberately not implemented: no availability-only request exists
@@ -8,6 +8,14 @@ deviation are declared in CONFORMANCE-STATEMENT.md and IMPLEMENTATION_NOTES.md.
 
 Slice 10 changes configuration input omission/null handling, not either provider wire
 protocol. Frozen Environment/Evidence payloads retain their documented complete shapes.
+
+For AQEF 1.0-CR2, Judge requests (including every Multi Judge member, plugin Judges,
+and reassessments) omit engine-generated `latency_ms` and `usage` Artifacts. Subject
+action Evidence remains. Artifact `turn` collection metadata is also omitted because
+fixed Evidence has no execution turn and the field would identify its source. Full
+Evidence remains in recorded Results and Validators continue to receive the full
+record. Pending Human Reviewer views follow the same Evidence filtering; stored
+supporting evidence retains the complete record.
 
 ## Startup mapping
 

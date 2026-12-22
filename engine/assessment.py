@@ -12,6 +12,38 @@ from engine.models.base import AQEFBaseModel
 from engine.plugins import assessment_reply, invoke
 from engine.validators import COST_ORDER, BUILTINS, NothingToCheck, boundary_attempts, canonical, number, select_target, check_builtin, custom_check
 
+ENGINE_MEASUREMENT_ARTIFACTS = frozenset({"latency_ms", "usage"})
+
+
+def execution_evidence(record):
+    return {"conversation": deepcopy(record["conversation"]), "artifacts": deepcopy(record["artifacts"])}
+
+
+def oracle_evidence(record):
+    evidence = execution_evidence(record)
+    evidence["artifacts"] = [artifact for artifact in evidence["artifacts"]
+                             if artifact["name"] not in ENGINE_MEASUREMENT_ARTIFACTS]
+    # Artifact turn indexes are collection metadata and differ for fixed Evidence,
+    # whose artifacts have no execution turn. They can expose control provenance.
+    for artifact in evidence["artifacts"]:
+        artifact.pop("turn", None)
+    return evidence
+
+
+def omit_engine_measurements(value):
+    """Build the Evidence view shown to a pending Human Reviewer."""
+    if isinstance(value, list):
+        return [omit_engine_measurements(item) for item in value]
+    if isinstance(value, dict):
+        copied = {key: omit_engine_measurements(item) for key, item in value.items()
+                  if key != "execution_evidence"}
+        if isinstance(copied.get("artifacts"), list):
+            copied["artifacts"] = [artifact for artifact in copied["artifacts"]
+                                   if not isinstance(artifact, dict) or
+                                   artifact.get("name") not in ENGINE_MEASUREMENT_ARTIFACTS]
+        return copied
+    return value
+
 
 def timestamp():
     return datetime.now(timezone.utc).isoformat()
@@ -66,9 +98,10 @@ class AssessmentEngine:
         result = result_base(record, reference, kind, oracle, supporting)
         try:
             target = clause.get("target")
-            evidence = select_target(record, target) if target else {
-                "conversation": deepcopy(record["conversation"]), "artifacts": deepcopy(record["artifacts"]),
-            }
+            evidence = select_target(record, target) if target else (
+                oracle_evidence(record) if kind == "judge" else execution_evidence(record))
+            if kind == "judge":
+                supporting["evidence"] = execution_evidence(record)
             raw = await invoke(self.storage, oracle, kind, {
                 "evidence": evidence, content_key: clause[content_key],
                 "execution": record["id"], "clause": reference,
@@ -140,8 +173,8 @@ class AssessmentEngine:
         if clause["judge"].get("plugin"):
             return await self.plugin_result(record, clause, reference, "judge",
                                             judge_identity(clause), resolves, persist)
-        evidence = {"conversation": deepcopy(record["conversation"]), "artifacts": deepcopy(record["artifacts"])}
-        supporting = {"evidence": evidence, "criteria": clause["criteria"], "attempts": []}
+        evidence = oracle_evidence(record)
+        supporting = {"evidence": execution_evidence(record), "criteria": clause["criteria"], "attempts": []}
         result = result_base(record, reference, "judge", judge_identity(clause), supporting)
         attempt = {"number": 1, "started_at": timestamp()}
         supporting["attempts"].append(attempt)
@@ -171,6 +204,8 @@ class AssessmentEngine:
         return self.storage.append_result(record["project"], result) if persist else result
 
     async def assess(self, record):
+        from engine.scoped import panel_identity
+
         contract = record["configuration"]["contract"]
         if record["status"] != "completed":
             for kind in ("constraints", "expectations"):
