@@ -57,6 +57,12 @@ calling the API. Such calls use that Principal's ordinary permissions. Use a
 Service Account with an owning Person for plugin automation and grant only the
 API permissions it needs. Governed approvals remain subject to Approval Workflow.
 
+A check that calls a model to decide pass or fail is structurally a Judge
+(Volume VI) and must be registered as a Judge Plugin or configured as a Judge,
+never as a Validator Plugin. The engine cannot detect whether a remote service
+calls a model, and a successful registration does not show that it does not.
+Whoever registers the plugin is responsible for this.
+
 ## Dataset and Report protocol
 
 A Dataset declaration or registration uses `source: plugin`,
@@ -72,6 +78,7 @@ for the batch) and `configuration`. It must return `name`, `value` and a
 nonempty `result_ids` list drawn from those Results. A Metric with missing or
 out-of-scope links is rejected. The engine stores the plugin version, batch ID
 and Result links. Read it back with `GET /projects/{project}/reports/metrics/{metric}`.
+A Report Plugin's Metric is a Metric with its own `result_ids`, not a KPI.
 
 ## Examples
 

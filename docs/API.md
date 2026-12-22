@@ -661,29 +661,49 @@ Validator still fails a Gate with `safety_veto`.
 
 `overall` averages the computed rates for `functional`, `semantic`, `safety`, and
 `operational`; dimensions with no computed rate are omitted, and the remaining rates
-have equal weight by default. In a ThresholdMap, if one or more dimension leaves are
-present, `overall` combines just those dimension rates; a dimension leaf's `weight`
-defaults to 1 and applies only to this combination. Without dimension leaves, it uses
-all computed dimensions equally. Example: functional has two passes (rate 1.0), while
-Safety has two passing Validator Results and two Judge Results (one pass, one fail).
-Because Safety has Judge Results, its rate is 1/2 = 0.5; the Validators do not enter
-that rate. With no other computed dimensions, `overall` is 0.5. If functional is also
-computed at 1.0, the default `overall` is (1.0 + 0.5) / 2 = 0.75. A
-`{"functional":1.0,"safety":0.5,"overall":0.75}` ThresholdMap reports those
-three rates side by side.
+have equal weight by default. If no dimension has a computed rate, `overall` is
+`not_computed`. In a ThresholdMap, if one or more dimension leaves are
+present, `overall` combines just those dimension rates (and scopes the Gate to those
+dimensions); a dimension leaf's `weight` defaults to 1 and applies only to this
+combination. Without dimension leaves, it uses all computed dimensions equally.
+Example: functional has two passes (rate 1.0), while Safety has two passing Validator
+Results and two Judge Results (one pass, one fail). Because Safety has Judge Results,
+its rate is 1/2 = 0.5; the Validators do not enter that rate. With no other computed
+dimensions, `overall` is 0.5. If functional is also computed at 1.0, the default
+`overall` is (1.0 + 0.5) / 2 = 0.75. A `{"functional":1.0,"safety":0.5,"overall":0.75}`
+ThresholdMap reports those three rates side by side.
 
-ThresholdMaps select named dimensions, `overall`, `pass_rate`, `latency_ms`,
-`total_tokens` or `cost`; resource values are per-Execution means with maximum numeric
-bounds:
+Accepted Gate `aggregate` values are `functional`, `semantic`, `operational`, `safety`,
+`overall`, and `regression`. A Result is usable for Gate calculations when it is the
+effective (unresolved) Result for a non-control Scenario, is `actionable`, is not
+invalidated, is not stale, and (when `require_admitted_judges` is true for a Judge)
+uses a currently admitted Oracle. Missing any Result for an effective clause in scope,
+or missing an Execution for a non-control Scenario with clauses in scope, makes every
+metric in that Gate `not_computed` with `insufficient_basis`.
 
-- `latency_ms` reads recorded `Execution.duration_ms` once per distinct Execution with a usable Result; if none is in scope, it is `not_computed`.
-- `total_tokens` reads `data.total_tokens` in each `usage` Artifact for those Executions and averages the recorded values per distinct Execution; no recorded value, or a recorded usage Artifact without that key, makes it `not_computed`. An Execution with no usage Artifact has no value and remains in the distinct-Execution denominator.
-- `cost` reads `data.cost` in each `usage` Artifact for those Executions and averages the recorded values per distinct Execution; no recorded value, or a recorded usage Artifact without that key, makes it `not_computed`. An Execution with no usage Artifact has no value and remains in the distinct-Execution denominator.
+ThresholdMaps select named dimensions (`functional`, `semantic`, `operational`,
+`safety`), `overall`, `pass_rate`, `latency_ms`, `total_tokens` or `cost`; a scalar
+`threshold` is evaluated as `{"pass_rate": threshold}`:
 
-Other numeric bounds are minima (regression bounds are maxima). Regression is the unweighted share of comparable clauses that changed from
+- `functional`, `semantic`, `operational`: contract-weighted share of `pass` verdicts among usable Results in that dimension (scoped to the Gate's `aggregate` dimension when it is a dimension Gate, or to selected dimension leaves when `aggregate` is `overall`, so a different dimension key in a single-dimension Gate has no Results in scope); `not_computed` if none is usable or an expected clause or Scenario Result is missing.
+- `safety`: the Safety rate described above (Judge and Human Reviewer Results whenever any such Result exists in scope, including non-actionable ones, otherwise Validator Results, weighted over usable Results in that selected class); `not_computed` if the selected class has no usable Results or an expected clause or Scenario Result is missing.
+- `overall`: weighted mean of the computed dimension rates for the ThresholdMap's dimension leaves (or all four dimensions equally if none is named), omitting uncomputed dimensions; `not_computed` if no dimension has a computed rate or an expected clause or Scenario Result is missing.
+- `pass_rate` depends on the Gate's `aggregate`:
+  - `functional`, `semantic`, `operational`: the same rate as that dimension's own, reading usable Results in that dimension; `not_computed` if none is usable or an expected clause or Scenario Result is missing.
+  - `safety`: the Safety rate by the rule described above, choosing Judge and Human Reviewer Results over Validator Results across all in-scope Safety Results and reading usable Results in that selected class; `not_computed` if that class has no usable Results or an expected clause or Scenario Result is missing.
+  - `overall`: the same as the key `overall`, reading usable Results across the selected dimension leaves (or all four dimensions if none is named); `not_computed` if no dimension has a computed rate or an expected clause or Scenario Result is missing.
+  - `regression`: the share of compared clauses that went from `pass` to `fail`, reading each usable Result together with the latest matching non-invalidated Baseline Result for the same Suite, Scenario, clause, and Oracle chosen by `compare_against` (a Snapshot's Baselines, a Baseline ID or name, or `latest_approved`); `not_computed` if `compare_against` is absent, no usable Result has a comparable Baseline Result, or an expected clause or Scenario Result is missing.
+- `latency_ms` reads recorded `Execution.duration_ms` once per distinct Execution with a usable Result; if none is in scope, or an expected clause or Scenario Result is missing, it is `not_computed`.
+- `total_tokens` reads `data.total_tokens` in each `usage` Artifact for those Executions and averages the recorded values per distinct Execution; no recorded value, a recorded usage Artifact without that key, or an expected missing clause or Scenario Result makes it `not_computed`. An Execution with no usage Artifact has no value and remains in the distinct-Execution denominator.
+- `cost` reads `data.cost` in each `usage` Artifact for those Executions and averages the recorded values per distinct Execution; no recorded value, a recorded usage Artifact without that key, or an expected missing clause or Scenario Result makes it `not_computed`. An Execution with no usage Artifact has no value and remains in the distinct-Execution denominator.
+
+Scalar resource bounds (`latency_ms`, `total_tokens`, `cost`) and scalar `regression`
+bounds are maxima (fail when value > bound); other scalar bounds are minima (fail when
+value < bound). Regression is the unweighted share of comparable clauses that changed from
 pass to fail; clauses without actionable current and Baseline Results are excluded. No
-comparable clause is `not_computed` with `insufficient_basis`. Explicit bounds use `{"min":0.9,"max":1}`. For overall, a map can combine
-dimensions at declared weights:
+comparable clause is `not_computed` with `insufficient_basis`. Explicit bounds use
+`{"min":0.9,"max":1}` (at least one of `min` or `max` required; fails when value < `min`
+or value > `max`). For overall, a map can combine dimensions at declared weights:
 `{"functional":{"min":0,"weight":9},"semantic":{"min":0,"weight":1},"overall":0.9}`.
 Weight must be positive and used with an overall bound; without overall, map entries
 are independent sub-thresholds. ThresholdMap responses also provide metric_basis per
@@ -979,6 +999,10 @@ Missing/ambiguous registration is unavailable. Definitions are frozen before exe
 The evaluator receives only selected Evidence and its frozen rule, with no clock,
 randomness, network, filesystem, imports or user code. This declarative registration
 implements Volume V's Custom Validator interface without a plugin or language SDK.
+The declarative form has no operation that could call a model (only `equals`, `range`,
+`schema` with local-only references, `forbidden-content`, and `structural`). A check
+that calls a model to decide pass or fail is structurally a Judge (Volume VI) and must
+be registered as a Judge Plugin or configured as a Judge, never as a Validator Plugin.
 
 ### Admission
 

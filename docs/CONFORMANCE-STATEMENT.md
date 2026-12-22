@@ -1,6 +1,6 @@
 # AQEF Conformance Statement
 
-Updated 2026-12-22 for **AQEF Reference Engine, slice-18.5**, Python 3.12 / FastAPI /
+Updated 2026-12-22 for **AQEF Reference Engine, slice-18.6**, Python 3.12 / FastAPI /
 SQLite, one self-hosted application process. Specification target:
 **AQEF Candidate Recommendation 1.0-CR2 (draft 3)**. No external run against 1.0-CR2
 has taken place yet. The upstream revision history records no
@@ -15,7 +15,7 @@ full B.2/B.3 validation on every configuration change, implemented in slice 11.
 ```yaml
 aqef_conformance:
   specification_version: "1.0-CR2"
-  implementation: "AQEF Reference Engine slice-18.5"
+  implementation: "AQEF Reference Engine slice-18.6"
   capabilities:
     - human_review
     - multi_judge
@@ -25,11 +25,11 @@ aqef_conformance:
     - dataset:generated  # Slice 14.1. CTS 1.0-CR1.2: CT-DSR-001, 003, 005 PASS (harness run r261110122627).
     - dataset:production_replay  # Slice 14.1. CTS 1.0-CR1.2: CT-DSR-002, 004 PASS (harness run r261110122627).
     - action_boundary  # Slice 15. CTS 1.0-CR1.2: CT-ABD-001 to 008 and CT-TTP-002 PASS (harness run r261110222356).
-    - ci_cd:github_actions  # Implemented in slice 16, external confirmation pending.
-    - plugins:validator  # Implemented in slice 17, external confirmation pending.
-    - plugins:judge  # Implemented in slice 17, external confirmation pending.
-    - plugins:dataset  # Implemented in slice 17, external confirmation pending.
-    - plugins:report  # Implemented in slice 17, external confirmation pending.
+    - ci_cd:github_actions  # Slice 16. Owner-reported external confirmation at slice-16 (run r261117194515).
+    - plugins:validator  # Slice 17. Owner-reported external confirmation at slice-17 (run r261117163001).
+    - plugins:judge  # Slice 17. Owner-reported external confirmation at slice-17 (run r261117163001).
+    - plugins:dataset  # Slice 17. Owner-reported external confirmation at slice-17 (run r261117163001).
+    - plugins:report  # Slice 17. Owner-reported external confirmation at slice-17 (run r261117163001).
   not_offered:
     - ci_cd:gitlab
     - ci_cd:azure_devops
@@ -62,8 +62,9 @@ aggregation. Topology is a deployment choice and removes no normative obligation
 
 **Conformance claim:** AQEF Reference Engine claims **AQEF
 Conformance to Candidate Recommendation 1.0-CR2 (draft)** for the capabilities listed
-above, with the non-negotiable core implicit. The GitHub Actions and plugin claims
-await the owner's external Conformance Test runs. No external run against 1.0-CR2
+above, with the non-negotiable core implicit. Owner-reported external runs confirmed
+GitHub Actions at `slice-16` (run `r261117194515`) and the plugin capabilities at
+`slice-17` (run `r261117163001`). No external run against 1.0-CR2
 has taken place yet. The prior classification-(a)
 findings are closed by the implementation and the 0.41.5 clarifications documented
 below. Known verification work (b) is not an assertion of an unmet MUST; deliberate
@@ -100,7 +101,7 @@ applicable MUST. No additional capability is claimed.
 | Identity and historical scope (C.7/C.8; X) | Canonical JSON Oracle identity; SHA256 clause/Contract content references; scope freezes full inline Contracts. Explicit Baseline Result ID. Resolution append-only except pending Human completion retaining recorded_at. | API, ambiguities 15/22/23/28 |
 | Dataset sources (IV, A.4/A.8, XII) | Generation uses the configured provider. Matching subject identifiers produce a stored finding and a creation warning. Family independence is operator-managed. Capture uses a trusted adapter with per-record anonymization attestations. Replay access requires production_replay_read, including retained history. | [DATASETS.md](DATASETS.md), ambiguities 39–41 |
 | Deletion (C.8) | Reject referenced Environment deletion; Project deletion with history requires explicit retain_history=true, keeps frozen Execution/decision/governance records. No history-purge API. | API status/retention notes; ambiguity 4; storage/history tests |
-| Report format (XI, C.10) | Frozen batch Reports, six always-present signal lists, full low_confidence denominators, nested panel member evidence; no dashboard/KPI front end. | API Report examples, ambiguity 20, review U1 |
+| Report format (XI, C.10) | Frozen batch Reports, six always-present signal lists, full low_confidence denominators, nested panel member evidence. The engine offers no KPIs: it has no way to define, store, or show a selection of existing Metrics elevated to prominent, ongoing visibility (and no dashboard front end). | API Report examples, ambiguity 20, review U1 |
 
 Implementation choices do not authorize exceptions to mandatory rules. Where a
 choice's completeness is disputed or unproven it appears in the review as a finding.
@@ -119,7 +120,7 @@ choice's completeness is disputed or unproven it appears in the review as a find
 | C.6 filtering | Execution and Result filters exist; audit lacks date/Team filters and Baselines lack scenario/environment filters. Small implementation keeps records available through paginated unfiltered reads. G2 pagination was fixed, not waived as a SHOULD. |
 | A/B/C generated artifacts | OpenAPI is generated from actual FastAPI models/operations and published as documentation; no independent complete schema generation from prose or generated SDK/CLI is supplied. No AQEF JSON Schema artifact is published or claimed. Its generation is a skipped SHOULD; runtime shapes remain documented and constrained as required. |
 | III Execution Pipeline (0.41.5), Judge reachability only | No availability-only provider operation exists; synthetic Evidence would obtain a real verdict and cannot guarantee later reachability. No reachability probe or proceed flag is offered. Suite/Gate warnings are implemented before subject invocation. |
-| V Validator SDK, XVI remote hosting | Invocation supplies only declared logical inputs. Arbitrary remote code can access its own clock, randomness and network. Registration checks two equal inputs, and operator deployment controls are required for isolation. |
+| V Validator SDK, XVI remote hosting | Invocation supplies only declared logical inputs. Arbitrary remote code can access its own clock, randomness and network. Registration checks two equal inputs, and operator deployment controls are required for isolation. A check that calls a model to decide pass or fail is structurally a Judge (Volume VI) and must be registered as a Judge Plugin or configured as a Judge, never as a Validator Plugin. The engine cannot detect whether a remote service calls a model, and a successful registration does not show that it does not. Whoever registers the plugin is responsible for this. |
 | IV/XVI Dataset Plugin independence | The registered service's underlying models are not observable from the protocol. Project authors and operators assess independence before using a generative plugin. |
 
 Cheapest-first built-in Validation, pure Custom Validator inputs without clock/random/
@@ -233,8 +234,10 @@ PASS
 Slice 14 alone did not pass: it rejected generated and replay Datasets declared in a
 Project's configuration, which Appendix A §A.1 allows, and slice 14.1 corrected it.
 
-Slice 16 implements `ci_cd:github_actions`. The owner’s external confirmation
-is pending. See [CI-GITHUB.md](CI-GITHUB.md).
+Slice 16 implements `ci_cd:github_actions`; the owner reports external confirmation
+at `slice-16` (run `r261117194515`). See [CI-GITHUB.md](CI-GITHUB.md). Slice 17
+implements the plugin capabilities; the owner reports external confirmation at
+`slice-17` (run `r261117163001`). See [PLUGINS.md](PLUGINS.md).
 
 ## Subject access control (Volume III)
 

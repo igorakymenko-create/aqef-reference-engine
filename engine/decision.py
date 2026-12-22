@@ -573,7 +573,12 @@ class DecisionEngine:
         for dimension in ("functional", "semantic", "safety", "operational"):
             value, rows = dimension_rate(entries, report_usable, dimension)
             value = "not_computed" if value is None else value
-            metrics.append({"name":dimension + ".pass_rate", "definition":"Contract-weighted actionable pass rate; Confidence applied before aggregation",
+            definition = (
+                "Contract-weighted actionable Judge/Human Reviewer rate when any such Result exists in scope; otherwise Validator rate"
+                if dimension == "safety"
+                else "Contract-weighted actionable pass rate; Confidence applied before aggregation"
+            )
+            metrics.append({"name":dimension + ".pass_rate", "definition":definition,
                             "value":value, "result_ids":[e["result"]["id"] for e in rows]})
         for entry in entries:
             if entry["stale"] or entry["result"]["disposition"] != "actionable":
